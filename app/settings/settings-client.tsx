@@ -1,0 +1,376 @@
+"use client";
+
+import { useState } from "react";
+
+interface Closer {
+  name: string;
+  phone: string;
+  priority: number;
+}
+
+interface Settings {
+  system_prompt: string;
+  transfer_enabled: boolean;
+  closers: Closer[];
+  twilio_sid: string;
+  twilio_auth_token: string;
+  twilio_phone: string;
+  ultravox_api_key: string;
+  ultravox_agent_id: string;
+  ultravox_voice_id: string;
+  ghl_calendar_id: string;
+}
+
+function showToast(msg: string) {
+  const t = document.getElementById("toast");
+  const m = document.getElementById("toast-msg");
+  if (t && m) {
+    m.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2800);
+  }
+}
+
+export function SettingsClient({
+  initialSettings,
+}: {
+  initialSettings: Settings;
+}) {
+  const [transferEnabled, setTransferEnabled] = useState(
+    initialSettings.transfer_enabled
+  );
+  const [closers, setClosers] = useState<Closer[]>(initialSettings.closers);
+  const [prompt, setPrompt] = useState(initialSettings.system_prompt);
+  const [saving, setSaving] = useState(false);
+
+  // Credentials
+  const [twilioSid, setTwilioSid] = useState(initialSettings.twilio_sid);
+  const [twilioAuth, setTwilioAuth] = useState(
+    initialSettings.twilio_auth_token
+  );
+  const [twilioPhone, setTwilioPhone] = useState(
+    initialSettings.twilio_phone
+  );
+  const [ultravoxKey, setUltravoxKey] = useState(
+    initialSettings.ultravox_api_key
+  );
+  const [ultravoxAgentId, setUltravoxAgentId] = useState(
+    initialSettings.ultravox_agent_id
+  );
+  const [ultravoxVoiceId, setUltravoxVoiceId] = useState(
+    initialSettings.ultravox_voice_id
+  );
+  const [ghlCalendarId, setGhlCalendarId] = useState(
+    initialSettings.ghl_calendar_id
+  );
+
+  function addCloser() {
+    setClosers([
+      ...closers,
+      { name: "", phone: "", priority: closers.length + 1 },
+    ]);
+  }
+
+  function removeCloser(index: number) {
+    const updated = closers
+      .filter((_, i) => i !== index)
+      .map((c, i) => ({ ...c, priority: i + 1 }));
+    setClosers(updated);
+  }
+
+  function updateCloser(index: number, field: "name" | "phone", value: string) {
+    const updated = [...closers];
+    updated[index] = { ...updated[index], [field]: value };
+    setClosers(updated);
+  }
+
+  async function saveSettings() {
+    setSaving(true);
+    try {
+      const body: Record<string, unknown> = {
+        system_prompt: prompt,
+        transfer_enabled: transferEnabled,
+        closers,
+        twilio_phone: twilioPhone,
+        ultravox_agent_id: ultravoxAgentId,
+        ultravox_voice_id: ultravoxVoiceId,
+        ghl_calendar_id: ghlCalendarId,
+      };
+
+      // Only send credential fields if they've been changed (not still masked)
+      if (!twilioSid.startsWith("****")) body.twilio_sid = twilioSid;
+      if (!twilioAuth.startsWith("****")) body.twilio_auth_token = twilioAuth;
+      if (!ultravoxKey.startsWith("****")) body.ultravox_api_key = ultravoxKey;
+
+      const res = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) throw new Error("Failed to save");
+      showToast("Settings saved — live on next call");
+    } catch {
+      showToast("Error saving settings");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div>
+      <div className="page-header">
+        <div className="page-tag">Configuration</div>
+        <h2>Settings</h2>
+        <p>
+          Changes apply to the next inbound call. Nothing here requires a
+          developer.
+        </p>
+      </div>
+
+      {/* Live Transfer Toggle */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Live Transfer</div>
+        </div>
+        <div className="toggle-row">
+          <div className="toggle-label">
+            <strong>Enable live transfers to closer</strong>
+            <span>
+              When on, qualified leads are transferred immediately. When off, AI
+              books an appointment instead.
+            </span>
+          </div>
+          <label className="toggle-switch">
+            <input
+              type="checkbox"
+              checked={transferEnabled}
+              onChange={(e) => setTransferEnabled(e.target.checked)}
+            />
+            <span className="toggle-track"></span>
+          </label>
+        </div>
+        <div
+          style={{
+            marginTop: "16px",
+            fontSize: "0.75rem",
+            color: transferEnabled ? "#4caf76" : "var(--text-muted)",
+            fontWeight: 500,
+          }}
+        >
+          {transferEnabled
+            ? "● Live transfers active"
+            : "○ Booking only — transfers disabled"}
+        </div>
+      </div>
+
+      {/* Closer Numbers */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Closer Numbers</div>
+        </div>
+        <p
+          style={{
+            fontSize: "0.78rem",
+            color: "var(--text-secondary)",
+            fontWeight: 300,
+            marginBottom: "20px",
+            lineHeight: 1.6,
+          }}
+        >
+          Priority order. AI tries #1 first — no answer within 15s moves to #2,
+          and so on. Edit names and numbers directly.
+        </p>
+
+        <div className="closer-list">
+          {closers.map((c, i) => (
+            <div key={i} className="closer-item">
+              <span className="closer-priority">#{i + 1}</span>
+              <input
+                type="text"
+                value={c.name}
+                placeholder="Name"
+                onChange={(e) => updateCloser(i, "name", e.target.value)}
+              />
+              <input
+                type="text"
+                value={c.phone}
+                placeholder="Phone number"
+                onChange={(e) => updateCloser(i, "phone", e.target.value)}
+              />
+              <button
+                className="btn btn-danger"
+                onClick={() => removeCloser(i)}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="add-row">
+          <button className="btn btn-ghost" onClick={addCloser}>
+            + Add closer
+          </button>
+        </div>
+      </div>
+
+      {/* AI Prompt */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">AI System Prompt</div>
+        </div>
+        <p
+          style={{
+            fontSize: "0.78rem",
+            color: "var(--text-secondary)",
+            fontWeight: 300,
+            marginBottom: "16px",
+            lineHeight: 1.6,
+          }}
+        >
+          The script and instructions the AI follows on every call. Save changes
+          — live on the next call.
+        </p>
+        <textarea
+          className="prompt-textarea"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+        />
+        <div className="textarea-footer">
+          <span className="char-count">
+            {prompt.length.toLocaleString()} characters
+          </span>
+          <button
+            className="btn btn-primary"
+            onClick={saveSettings}
+            disabled={saving}
+          >
+            {saving ? "Saving..." : "Save changes"}
+          </button>
+        </div>
+      </div>
+
+      {/* Credentials */}
+      <div className="section-sep">
+        <span>Credentials</span>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Twilio</div>
+        </div>
+        <div className="cred-grid">
+          <div className="cred-field">
+            <label>Account SID</label>
+            <input
+              className="cred-input"
+              type="text"
+              value={twilioSid}
+              onChange={(e) => setTwilioSid(e.target.value)}
+              onFocus={(e) => {
+                if (e.target.value.startsWith("****")) e.target.value = "";
+                setTwilioSid("");
+              }}
+              placeholder="AC..."
+            />
+          </div>
+          <div className="cred-field">
+            <label>Auth Token</label>
+            <input
+              className="cred-input"
+              type="text"
+              value={twilioAuth}
+              onChange={(e) => setTwilioAuth(e.target.value)}
+              onFocus={(e) => {
+                if (e.target.value.startsWith("****")) e.target.value = "";
+                setTwilioAuth("");
+              }}
+              placeholder="Auth token"
+            />
+          </div>
+          <div className="cred-field">
+            <label>Phone Number</label>
+            <input
+              className="cred-input"
+              type="text"
+              value={twilioPhone}
+              onChange={(e) => setTwilioPhone(e.target.value)}
+              placeholder="+1..."
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Ultravox</div>
+        </div>
+        <div className="cred-grid">
+          <div className="cred-field">
+            <label>API Key</label>
+            <input
+              className="cred-input"
+              type="text"
+              value={ultravoxKey}
+              onChange={(e) => setUltravoxKey(e.target.value)}
+              onFocus={(e) => {
+                if (e.target.value.startsWith("****")) e.target.value = "";
+                setUltravoxKey("");
+              }}
+              placeholder="API key"
+            />
+          </div>
+          <div className="cred-field">
+            <label>Agent ID</label>
+            <input
+              className="cred-input"
+              type="text"
+              value={ultravoxAgentId}
+              onChange={(e) => setUltravoxAgentId(e.target.value)}
+              placeholder="Agent ID"
+            />
+          </div>
+          <div className="cred-field">
+            <label>Voice ID</label>
+            <input
+              className="cred-input"
+              type="text"
+              value={ultravoxVoiceId}
+              onChange={(e) => setUltravoxVoiceId(e.target.value)}
+              placeholder="Voice ID"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">GoHighLevel</div>
+        </div>
+        <div className="cred-grid">
+          <div className="cred-field">
+            <label>Calendar ID</label>
+            <input
+              className="cred-input"
+              type="text"
+              value={ghlCalendarId}
+              onChange={(e) => setGhlCalendarId(e.target.value)}
+              placeholder="Calendar ID"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div style={{ marginTop: "16px", display: "flex", justifyContent: "flex-end" }}>
+        <button
+          className="btn btn-primary"
+          onClick={saveSettings}
+          disabled={saving}
+        >
+          {saving ? "Saving..." : "Save all changes"}
+        </button>
+      </div>
+    </div>
+  );
+}

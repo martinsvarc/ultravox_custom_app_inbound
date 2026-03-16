@@ -1,0 +1,143 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getDb } from "@/lib/db";
+
+function maskCred(val: string): string {
+  if (!val || val.length < 4) return val ? "****" : "";
+  return "****" + val.slice(-4);
+}
+
+export async function GET() {
+  const sql = getDb();
+  const rows = await sql`SELECT * FROM settings WHERE id = 1`;
+  if (rows.length === 0) {
+    return NextResponse.json({ error: "No settings found" }, { status: 404 });
+  }
+
+  const s = rows[0];
+  return NextResponse.json({
+    system_prompt: s.system_prompt,
+    transfer_enabled: s.transfer_enabled,
+    closers: s.closers,
+    twilio_sid: maskCred(s.twilio_sid),
+    twilio_auth_token: maskCred(s.twilio_auth_token),
+    twilio_phone: s.twilio_phone,
+    ultravox_api_key: maskCred(s.ultravox_api_key),
+    ultravox_agent_id: s.ultravox_agent_id,
+    ultravox_voice_id: s.ultravox_voice_id,
+    ghl_calendar_id: s.ghl_calendar_id,
+  });
+}
+
+export async function PATCH(req: NextRequest) {
+  const body = await req.json();
+  const sql = getDb();
+
+  // Build dynamic update — only update fields that are sent
+  const updates: string[] = [];
+  const values: unknown[] = [];
+  let idx = 0;
+
+  const fields: Record<string, string> = {
+    system_prompt: "system_prompt",
+    transfer_enabled: "transfer_enabled",
+    closers: "closers",
+    twilio_sid: "twilio_sid",
+    twilio_auth_token: "twilio_auth_token",
+    twilio_phone: "twilio_phone",
+    ultravox_api_key: "ultravox_api_key",
+    ultravox_agent_id: "ultravox_agent_id",
+    ultravox_voice_id: "ultravox_voice_id",
+    ghl_calendar_id: "ghl_calendar_id",
+  };
+
+  for (const [key, col] of Object.entries(fields)) {
+    if (key in body) {
+      const val = body[key];
+      // Skip masked credential values
+      if (typeof val === "string" && val.startsWith("****")) continue;
+
+      if (key === "closers") {
+        updates.push(`${col} = $${++idx}::jsonb`);
+        values.push(JSON.stringify(val));
+      } else if (key === "transfer_enabled") {
+        updates.push(`${col} = $${++idx}`);
+        values.push(Boolean(val));
+      } else {
+        updates.push(`${col} = $${++idx}`);
+        values.push(val);
+      }
+    }
+  }
+
+  if (updates.length === 0) {
+    return NextResponse.json({ ok: true });
+  }
+
+  updates.push(`updated_at = NOW()`);
+
+  // Use raw query since we need dynamic updates
+  const query = `UPDATE settings SET ${updates.join(", ")} WHERE id = 1`;
+
+  // neon() tagged template doesn't support dynamic queries easily,
+  // so we'll do individual field updates
+  // Actually, let's just update all provided fields at once using the neon sql
+  const current = await sql`SELECT * FROM settings WHERE id = 1`;
+  if (current.length === 0) {
+    return NextResponse.json({ error: "No settings found" }, { status: 404 });
+  }
+
+  const row = current[0];
+
+  const newSystemPrompt =
+    "system_prompt" in body ? body.system_prompt : row.system_prompt;
+  const newTransferEnabled =
+    "transfer_enabled" in body
+      ? Boolean(body.transfer_enabled)
+      : row.transfer_enabled;
+  const newClosers =
+    "closers" in body ? JSON.stringify(body.closers) : JSON.stringify(row.closers);
+  const newTwilioSid =
+    "twilio_sid" in body && !String(body.twilio_sid).startsWith("****")
+      ? body.twilio_sid
+      : row.twilio_sid;
+  const newTwilioAuth =
+    "twilio_auth_token" in body &&
+    !String(body.twilio_auth_token).startsWith("****")
+      ? body.twilio_auth_token
+      : row.twilio_auth_token;
+  const newTwilioPhone =
+    "twilio_phone" in body ? body.twilio_phone : row.twilio_phone;
+  const newUltravoxKey =
+    "ultravox_api_key" in body &&
+    !String(body.ultravox_api_key).startsWith("****")
+      ? body.ultravox_api_key
+      : row.ultravox_api_key;
+  const newUltravoxAgentId =
+    "ultravox_agent_id" in body
+      ? body.ultravox_agent_id
+      : row.ultravox_agent_id;
+  const newUltravoxVoiceId =
+    "ultravox_voice_id" in body
+      ? body.ultravox_voice_id
+      : row.ultravox_voice_id;
+  const newGhlCalendarId =
+    "ghl_calendar_id" in body ? body.ghl_calendar_id : row.ghl_calendar_id;
+
+  await sql`
+    UPDATE settings SET
+      system_prompt = ${newSystemPrompt},
+      transfer_enabled = ${newTransferEnabled},
+      closers = ${newClosers}::jsonb,
+      twilio_sid = ${newTwilioSid},
+      twilio_auth_token = ${newTwilioAuth},
+      twilio_phone = ${newTwilioPhone},
+      ultravox_api_key = ${newUltravoxKey},
+      ultravox_agent_id = ${newUltravoxAgentId},
+      ultravox_voice_id = ${newUltravoxVoiceId},
+      ghl_calendar_id = ${newGhlCalendarId},
+      updated_at = NOW()
+    WHERE id = 1
+  `;
+
+  return NextResponse.json({ ok: true });
+}
