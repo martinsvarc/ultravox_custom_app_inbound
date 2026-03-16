@@ -1,28 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
-interface GHLContact {
-  id: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  customFields?: Array<{
-    id: string;
-    value: string;
-    fieldKey?: string;
-  }>;
-  dateAdded?: string;
-}
-
-function getCustomFieldValue(contact: GHLContact, key: string): string {
-  const field = contact.customFields?.find(
-    (f) => f.fieldKey === key || f.id === key
-  );
-  return field?.value || "";
-}
-
-function getTimeSinceSubmission(dateAdded?: string): string {
-  if (!dateAdded) return "";
-  const diff = Date.now() - new Date(dateAdded).getTime();
+function getTimeSinceSubmission(submittedAt?: string): string {
+  if (!submittedAt) return "";
+  const diff = Date.now() - new Date(submittedAt).getTime();
   const minutes = diff / (1000 * 60);
   if (minutes < 10) return "just submitted their form minutes ago";
   const hours = diff / (1000 * 60 * 60);
@@ -36,29 +16,20 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const phone = body.phone || "";
-    const GHL_API_KEY = process.env.GHL_API_KEY || "";
+    const n8nUrl = process.env.N8N_LOOKUP_CONTACT_URL;
 
-    if (!GHL_API_KEY || !phone) {
+    if (!n8nUrl || !phone) {
       return NextResponse.json({
         message:
           "No contact found for this number. Proceed with qualification questions.",
       });
     }
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2000);
-
-    const res = await fetch(
-      `https://services.leadconnectorhq.com/contacts/?query=${encodeURIComponent(phone)}`,
-      {
-        headers: {
-          Authorization: `Bearer ${GHL_API_KEY}`,
-          Version: "2021-07-28",
-        },
-        signal: controller.signal,
-      }
-    );
-    clearTimeout(timeout);
+    const res = await fetch(n8nUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+    });
 
     if (!res.ok) {
       return NextResponse.json({
@@ -68,31 +39,24 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await res.json();
-    const contacts = data.contacts || [];
 
-    if (contacts.length === 0) {
+    if (!data.found) {
       return NextResponse.json({
         message:
           "No contact found for this number. Proceed with qualification questions.",
       });
     }
 
-    const contact = contacts[0] as GHLContact;
-    const name = [contact.firstName, contact.lastName]
-      .filter(Boolean)
-      .join(" ");
-    const bill = getCustomFieldValue(contact, "billAmount");
-    const credit = getCustomFieldValue(contact, "creditRange");
-    const homeowner = getCustomFieldValue(contact, "homeowner");
-    const email = contact.email || "";
-    const timeSince = getTimeSinceSubmission(contact.dateAdded);
+    const timeSince = getTimeSinceSubmission(data.submittedAt);
 
     const parts = [
-      `Name: ${name || "Unknown"}`,
-      bill ? `Electric bill: ${bill}/mo` : null,
-      credit ? `Credit range: ${credit}` : null,
-      homeowner ? `Homeowner: ${homeowner}` : null,
-      email ? `Email: ${email}` : null,
+      `Name: ${data.name || "Unknown"}`,
+      data.billAmount ? `Electric bill: ${data.billAmount}/mo` : null,
+      data.creditRange ? `Credit range: ${data.creditRange}` : null,
+      data.homeowner !== undefined
+        ? `Homeowner: ${data.homeowner ? "yes" : "no"}`
+        : null,
+      data.email ? `Email: ${data.email}` : null,
       timeSince ? `They ${timeSince}` : null,
     ]
       .filter(Boolean)

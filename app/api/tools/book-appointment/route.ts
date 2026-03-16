@@ -1,73 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/db";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { contactId, preferredTime, leadName, leadPhone } = body;
-    const GHL_API_KEY = process.env.GHL_API_KEY || "";
+    const { contactId, calendarId, slot, leadName, leadPhone } = body;
+    const n8nUrl = process.env.N8N_BOOK_APPOINTMENT_URL;
 
-    // Get calendar ID from settings
-    const sql = getDb();
-    const settings = await sql`SELECT ghl_calendar_id FROM settings WHERE id = 1`;
-    const calendarId = settings[0]?.ghl_calendar_id;
-
-    if (!calendarId || !GHL_API_KEY) {
+    if (!n8nUrl) {
       return NextResponse.json({
         message:
           "Appointment booking is temporarily unavailable. Please let the lead know we will call them back to schedule.",
       });
     }
 
-    // Parse preferred time
-    const startTime = new Date(preferredTime).toISOString();
-
-    const res = await fetch(
-      "https://services.leadconnectorhq.com/calendars/events/appointments",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${GHL_API_KEY}`,
-          "Content-Type": "application/json",
-          Version: "2021-04-15",
-        },
-        body: JSON.stringify({
-          calendarId,
-          contactId,
-          startTime,
-          title: "Solar Consultation",
-          appointmentStatus: "confirmed",
-          address: "",
-          ignoreDateRange: false,
-          toNotify: true,
-        }),
-      }
-    );
+    const res = await fetch(n8nUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contactId, calendarId, slot, leadName, leadPhone }),
+    });
 
     if (!res.ok) {
-      const err = await res.text();
-      console.error("GHL appointment error:", err);
+      console.error("N8N book-appointment error:", await res.text());
       return NextResponse.json({
         message:
           "There was an issue booking the appointment. Please let the lead know we will call them back to schedule.",
       });
     }
 
-    // Format the date nicely for the AI to read back
-    const apptDate = new Date(preferredTime);
-    const dateStr = apptDate.toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-    });
-    const timeStr = apptDate.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
+    const data = await res.json();
+
+    if (!data.success) {
+      return NextResponse.json({
+        message:
+          "There was an issue booking the appointment. Please let the lead know we will call them back to schedule.",
+      });
+    }
 
     return NextResponse.json({
-      message: `Appointment booked for ${dateStr} at ${timeStr}. Confirmation sent to ${leadName} at ${leadPhone}. Let the lead know their consultation is confirmed.`,
+      message: `Done. Appointment confirmed for ${data.confirmedTime}. Let the lead know and wrap up the call.`,
     });
   } catch (error) {
     console.error("Book appointment error:", error);

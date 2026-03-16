@@ -10,41 +10,6 @@ interface Closer {
   priority: number;
 }
 
-interface GHLContact {
-  id: string;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  customFields?: Array<{
-    id: string;
-    value: string;
-    fieldKey?: string;
-  }>;
-  dateAdded?: string;
-}
-
-function getTimeSinceSubmission(dateAdded?: string): string {
-  if (!dateAdded) return "";
-  const diff = Date.now() - new Date(dateAdded).getTime();
-  const minutes = diff / (1000 * 60);
-  if (minutes < 10) return "just submitted their form minutes ago";
-  const hours = diff / (1000 * 60 * 60);
-  if (hours < 24) return "submitted their form earlier today";
-  const days = diff / (1000 * 60 * 60 * 24);
-  if (days < 7) return "submitted their form a few days ago";
-  return "submitted their form a while back";
-}
-
-function getCustomFieldValue(
-  contact: GHLContact,
-  key: string
-): string {
-  const field = contact.customFields?.find(
-    (f) => f.fieldKey === key || f.id === key
-  );
-  return field?.value || "";
-}
-
 function populatePrompt(
   template: string,
   vars: Record<string, string>
@@ -63,36 +28,9 @@ export async function POST(req: NextRequest) {
     const callerPhone = params.get("From") || "";
 
     const sql = getDb();
-    const GHL_API_KEY = process.env.GHL_API_KEY || "";
 
-    // Fetch settings and GHL contact in parallel
-    const [settingsRows, contactResult] = await Promise.all([
-      sql`SELECT * FROM settings WHERE id = 1`,
-      (async () => {
-        if (!GHL_API_KEY || !callerPhone) return null;
-        try {
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 2000);
-          const res = await fetch(
-            `https://services.leadconnectorhq.com/contacts/?query=${encodeURIComponent(callerPhone)}`,
-            {
-              headers: {
-                Authorization: `Bearer ${GHL_API_KEY}`,
-                Version: "2021-07-28",
-              },
-              signal: controller.signal,
-            }
-          );
-          clearTimeout(timeout);
-          if (!res.ok) return null;
-          const data = await res.json();
-          const contacts = data.contacts || [];
-          return contacts.length > 0 ? (contacts[0] as GHLContact) : null;
-        } catch {
-          return null;
-        }
-      })(),
-    ]);
+    // Fetch settings
+    const settingsRows = await sql`SELECT * FROM settings WHERE id = 1`;
 
     if (settingsRows.length === 0) {
       return new NextResponse(
@@ -102,22 +40,17 @@ export async function POST(req: NextRequest) {
     }
 
     const settings = settingsRows[0];
-    const contact = contactResult as GHLContact | null;
 
-    // Build template variables
-    const leadName = contact
-      ? [contact.firstName, contact.lastName].filter(Boolean).join(" ")
-      : "";
-    const timeSinceSubmission = getTimeSinceSubmission(contact?.dateAdded);
-
+    // Template variables — lookupContact tool will populate these mid-call
+    // We only fill what we know at call start (phone number)
     const templateVars: Record<string, string> = {
-      leadName: leadName,
+      leadName: "",
       leadPhone: callerPhone,
-      billAmount: contact ? getCustomFieldValue(contact, "billAmount") : "",
-      creditRange: contact ? getCustomFieldValue(contact, "creditRange") : "",
-      homeowner: contact ? getCustomFieldValue(contact, "homeowner") : "",
-      email: contact?.email || "",
-      timeSinceSubmission: timeSinceSubmission,
+      billAmount: "",
+      creditRange: "",
+      homeowner: "",
+      email: "",
+      timeSinceSubmission: "",
     };
 
     const systemPrompt = populatePrompt(
@@ -151,9 +84,41 @@ export async function POST(req: NextRequest) {
       },
       {
         temporaryTool: {
+          modelToolName: "calendarAvailability",
+          description:
+            "Fetch available appointment slots from the calendar. Call this before offering times to the lead.",
+          dynamicParameters: [
+            {
+              name: "calendarId",
+              location: "PARAMETER_LOCATION_BODY",
+              schema: {
+                type: "string",
+                description: "The calendar ID to check availability for",
+              },
+              required: true,
+            },
+            {
+              name: "timezone",
+              location: "PARAMETER_LOCATION_BODY",
+              schema: {
+                type: "string",
+                description:
+                  "The lead's timezone, e.g. America/New_York",
+              },
+              required: true,
+            },
+          ],
+          http: {
+            baseUrlPattern: `${APP_URL}/api/tools/calendar-availability`,
+            httpMethod: "POST",
+          },
+        },
+      },
+      {
+        temporaryTool: {
           modelToolName: "bookAppointment",
           description:
-            "Book a solar consultation appointment for a qualified lead.",
+            "Book a solar consultation appointment for a qualified lead. Use after the lead has chosen a time slot.",
           dynamicParameters: [
             {
               name: "contactId",
@@ -162,11 +127,18 @@ export async function POST(req: NextRequest) {
               required: true,
             },
             {
-              name: "preferredTime",
+              name: "calendarId",
+              location: "PARAMETER_LOCATION_BODY",
+              schema: { type: "string", description: "The calendar ID" },
+              required: true,
+            },
+            {
+              name: "slot",
               location: "PARAMETER_LOCATION_BODY",
               schema: {
                 type: "string",
-                description: "The preferred appointment time",
+                description:
+                  "The chosen appointment slot, e.g. 'Thursday March 19 at 3:00 PM'",
               },
               required: true,
             },
@@ -243,9 +215,9 @@ export async function POST(req: NextRequest) {
         recordingEnabled: true,
         selectedTools,
         metadata: {
-          contactId: contact?.id || "unknown",
+          contactId: "unknown",
           leadPhone: callerPhone,
-          leadName: leadName,
+          leadName: "",
         },
       }),
     });
