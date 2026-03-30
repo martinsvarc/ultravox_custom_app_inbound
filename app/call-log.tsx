@@ -116,6 +116,13 @@ function getDateBounds(
   return { from, to };
 }
 
+function proxyRecUrl(url: string): string {
+  // Convert direct Ultravox URLs to our proxy endpoint
+  const match = url.match(/ultravox\.ai\/api\/calls\/([^/]+)\/recording/);
+  if (match) return `/api/recording/${match[1]}`;
+  return url;
+}
+
 function RecPlayer({ url, duration }: { url: string; duration: number }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -137,7 +144,7 @@ function RecPlayer({ url, duration }: { url: string; duration: number }) {
     <div className="rec-player">
       <audio
         ref={audioRef}
-        src={url}
+        src={proxyRecUrl(url)}
         preload="metadata"
         onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)}
         onLoadedMetadata={() => {
