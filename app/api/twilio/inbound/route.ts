@@ -78,6 +78,7 @@ export async function POST(req: NextRequest) {
     const formData = await req.text();
     const params = new URLSearchParams(formData);
     const callerPhone = params.get("From") || "";
+    const callSid = params.get("CallSid") || "";
 
     const sql = getDb();
 
@@ -115,10 +116,26 @@ export async function POST(req: NextRequest) {
       timeSinceSubmission: getTimeSinceSubmission(lookup?.submittedAt),
     };
 
-    const systemPrompt = populatePrompt(
+    let systemPrompt = populatePrompt(
       settings.system_prompt || "",
       templateVars
     );
+
+    // Inject transfer/booking directive based on toggle
+    const closers = (settings.closers || []) as Closer[];
+    const transferOn = settings.transfer_enabled && closers.length > 0;
+
+    if (transferOn) {
+      const closerNames = closers
+        .sort((a, b) => a.priority - b.priority)
+        .map((c) => c.name)
+        .join(", ");
+      systemPrompt += `\n\nCRITICAL INSTRUCTION — LIVE TRANSFER MODE IS ON:
+When a lead is qualified, you MUST use the warmTransfer tool to transfer them immediately. Do NOT offer to book an appointment. Do NOT ask if they want to be transferred. Just say something like "I want to get you connected with one of our energy consultants right now — give me just a moment" and call the warmTransfer tool. Available closers: ${closerNames}. This is your #1 priority for qualified leads.`;
+    } else {
+      systemPrompt += `\n\nINSTRUCTION — BOOKING MODE:
+Live transfers are currently turned off. When a lead is qualified, book them an appointment using the bookAppointment tool. Do NOT mention transferring to anyone.`;
+    }
 
     // Build selectedTools
     const selectedTools: object[] = [
@@ -142,98 +159,28 @@ export async function POST(req: NextRequest) {
         },
       },
       {
-        temporaryTool: {
-          modelToolName: "calendarAvailability",
-          description:
-            "Fetch available appointment slots from the calendar. Call this before offering times to the lead.",
-          dynamicParameters: [
-            {
-              name: "calendarId",
-              location: "PARAMETER_LOCATION_BODY",
-              schema: {
-                type: "string",
-                description: "The calendar ID to check availability for",
-              },
-              required: true,
-            },
-            {
-              name: "timezone",
-              location: "PARAMETER_LOCATION_BODY",
-              schema: {
-                type: "string",
-                description:
-                  "The lead's timezone, e.g. America/New_York",
-              },
-              required: true,
-            },
-          ],
-          http: {
-            baseUrlPattern: `${APP_URL}/api/tools/calendar-availability`,
-            httpMethod: "POST",
-          },
-        },
-      },
-      {
-        temporaryTool: {
-          modelToolName: "bookAppointment",
-          description:
-            "Book a solar consultation appointment for a qualified lead. Use after the lead has agreed on a time.",
-          dynamicParameters: [
-            {
-              name: "time",
-              location: "PARAMETER_LOCATION_BODY",
-              schema: {
-                type: "string",
-                description:
-                  "The appointment time in natural language, e.g. 'tomorrow 2 pm', 'Thursday 10 am'",
-              },
-              required: true,
-            },
-          ],
-          staticParameters: [
-            {
-              name: "phone",
-              location: "PARAMETER_LOCATION_BODY",
-              value: callerPhone,
-            },
-            {
-              name: "calendarId",
-              location: "PARAMETER_LOCATION_BODY",
-              value: settings.ghl_calendar_id || "",
-            },
-          ],
-          http: {
-            baseUrlPattern:
-              "https://n8n.fatherandsun.solar/webhook/book-appointment",
-            httpMethod: "POST",
-          },
-        },
-      },
-      {
         toolName: "hangUp",
       },
     ];
 
-    // Add warm transfer if enabled
-    const closers = (settings.closers || []) as Closer[];
-    if (settings.transfer_enabled && closers.length > 0) {
+    if (transferOn) {
+      // Transfer mode — connect qualified leads to a closer immediately
       selectedTools.push({
         temporaryTool: {
           modelToolName: "warmTransfer",
           description:
-            "Transfer the call to a solar energy consultant. Use this when a lead is qualified and ready to speak with a closer.",
-          dynamicParameters: [
+            "Transfer this call to a solar energy consultant RIGHT NOW. You MUST use this tool as soon as the lead is qualified. Do not offer to book an appointment — transfer them immediately. This is your primary action for qualified leads.",
+          dynamicParameters: [],
+          staticParameters: [
             {
               name: "callSid",
               location: "PARAMETER_LOCATION_BODY",
-              schema: { type: "string", description: "The Twilio call SID" },
-              required: true,
+              value: callSid,
             },
             {
               name: "contactId",
               location: "PARAMETER_LOCATION_BODY",
-              schema: { type: "string", description: "The GHL contact ID" },
-              required: true,
+              value: contactId,
             },
           ],
           http: {
@@ -242,6 +189,78 @@ export async function POST(req: NextRequest) {
           },
         },
       });
+    } else {
+      // Booking mode — schedule an appointment
+      selectedTools.push(
+        {
+          temporaryTool: {
+            modelToolName: "calendarAvailability",
+            description:
+              "Fetch available appointment slots from the calendar. Call this before offering times to the lead.",
+            dynamicParameters: [
+              {
+                name: "calendarId",
+                location: "PARAMETER_LOCATION_BODY",
+                schema: {
+                  type: "string",
+                  description: "The calendar ID to check availability for",
+                },
+                required: true,
+              },
+              {
+                name: "timezone",
+                location: "PARAMETER_LOCATION_BODY",
+                schema: {
+                  type: "string",
+                  description:
+                    "The lead's timezone, e.g. America/New_York",
+                },
+                required: true,
+              },
+            ],
+            http: {
+              baseUrlPattern: `${APP_URL}/api/tools/calendar-availability`,
+              httpMethod: "POST",
+            },
+          },
+        },
+        {
+          temporaryTool: {
+            modelToolName: "bookAppointment",
+            description:
+              "Book a solar consultation appointment for a qualified lead. Use after the lead has agreed on a time.",
+            dynamicParameters: [
+              {
+                name: "time",
+                location: "PARAMETER_LOCATION_BODY",
+                schema: {
+                  type: "string",
+                  description:
+                    "The appointment time in natural language, e.g. 'tomorrow 2 pm', 'Thursday 10 am'",
+                },
+                required: true,
+              },
+            ],
+            staticParameters: [
+              {
+                name: "phone",
+                location: "PARAMETER_LOCATION_BODY",
+                value: callerPhone,
+              },
+              {
+                name: "calendarId",
+                location: "PARAMETER_LOCATION_BODY",
+                value: settings.ghl_calendar_id || "",
+              },
+            ],
+            http: {
+              baseUrlPattern:
+                "https://n8n.fatherandsun.solar/webhook/book-appointment",
+              httpMethod: "POST",
+            },
+          },
+        }
+      );
     }
 
     // Create Ultravox call
