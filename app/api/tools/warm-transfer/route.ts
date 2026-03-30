@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import twilio from "twilio";
 
+const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+
 interface Closer {
   name: string;
   phone: string;
@@ -13,23 +15,36 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { callSid } = body;
 
-    const sql = getDb();
-    const settings = await sql`
-      SELECT twilio_sid, twilio_auth_token, closers FROM settings WHERE id = 1
-    `;
+    console.log("warmTransfer called — callSid:", callSid);
 
-    if (settings.length === 0) {
+    if (!callSid) {
+      console.error("warmTransfer: missing callSid");
       return NextResponse.json({
-        message: "Transfer configuration not found. Book an appointment instead.",
+        result: "error",
+        message: "Transfer not available — no call SID provided.",
       });
     }
 
-    const { twilio_sid, twilio_auth_token, closers } = settings[0];
+    const sql = getDb();
+    const settings = await sql`
+      SELECT twilio_sid, twilio_auth_token, twilio_phone, closers FROM settings WHERE id = 1
+    `;
 
-    if (!twilio_sid || !twilio_auth_token || !callSid) {
+    if (settings.length === 0) {
+      console.error("warmTransfer: no settings found");
       return NextResponse.json({
-        message:
-          "Transfer is not available right now. Please book an appointment instead.",
+        result: "error",
+        message: "Transfer configuration not found.",
+      });
+    }
+
+    const { twilio_sid, twilio_auth_token, twilio_phone, closers } = settings[0];
+
+    if (!twilio_sid || !twilio_auth_token) {
+      console.error("warmTransfer: missing Twilio credentials");
+      return NextResponse.json({
+        result: "error",
+        message: "Transfer not configured — missing Twilio credentials.",
       });
     }
 
@@ -39,27 +54,38 @@ export async function POST(req: NextRequest) {
     );
 
     if (sortedClosers.length === 0) {
+      console.error("warmTransfer: no closers configured");
       return NextResponse.json({
-        message:
-          "No closers available. Please book an appointment instead.",
+        result: "error",
+        message: "No closers available.",
       });
     }
 
-    // Try first closer — Twilio will handle the connection
     const closer = sortedClosers[0];
+    console.log("warmTransfer: transferring to", closer.name, closer.phone);
 
-    await client.calls(callSid).update({
-      twiml: `<Response><Dial>${closer.phone}</Dial></Response>`,
-    });
+    // Update the live Twilio call to dial the closer.
+    // This disconnects the Ultravox stream and connects the caller directly to the closer.
+    // Use <Dial> with caller ID set to the Twilio number so the closer sees a real number.
+    const dialTwiml = twilio_phone
+      ? `<Response><Say>Connecting you now.</Say><Dial callerId="${twilio_phone}" timeout="30" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`
+      : `<Response><Say>Connecting you now.</Say><Dial timeout="30" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`;
+
+    await client.calls(callSid).update({ twiml: dialTwiml });
+
+    console.log("warmTransfer: Twilio call updated successfully");
 
     return NextResponse.json({
-      message: `Transferring now to ${closer.name}. Please hold while I connect you.`,
+      result: "success",
+      closerName: closer.name,
+      message: `Transferring the call to ${closer.name} now. The caller will hear "Connecting you now" and be connected directly.`,
     });
   } catch (error) {
-    console.error("Warm transfer error:", error);
+    console.error("warmTransfer error:", error);
+    const errMsg = error instanceof Error ? error.message : String(error);
     return NextResponse.json({
-      message:
-        "Transfer failed. Please book an appointment instead.",
+      result: "error",
+      message: `Transfer failed: ${errMsg}`,
     });
   }
 }
