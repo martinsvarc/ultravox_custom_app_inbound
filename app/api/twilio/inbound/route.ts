@@ -177,48 +177,34 @@ export async function POST(req: NextRequest) {
         temporaryTool: {
           modelToolName: "bookAppointment",
           description:
-            "Book a solar consultation appointment for a qualified lead. Use after the lead has chosen a time slot.",
+            "Book a solar consultation appointment for a qualified lead. Use after the lead has agreed on a time.",
           dynamicParameters: [
             {
-              name: "contactId",
-              location: "PARAMETER_LOCATION_BODY",
-              schema: { type: "string", description: "The GHL contact ID" },
-              required: true,
-            },
-            {
-              name: "calendarId",
-              location: "PARAMETER_LOCATION_BODY",
-              schema: { type: "string", description: "The calendar ID" },
-              required: true,
-            },
-            {
-              name: "slot",
+              name: "time",
               location: "PARAMETER_LOCATION_BODY",
               schema: {
                 type: "string",
                 description:
-                  "The chosen appointment slot, e.g. 'Thursday March 19 at 3:00 PM'",
-              },
-              required: true,
-            },
-            {
-              name: "leadName",
-              location: "PARAMETER_LOCATION_BODY",
-              schema: { type: "string", description: "The lead's full name" },
-              required: true,
-            },
-            {
-              name: "leadPhone",
-              location: "PARAMETER_LOCATION_BODY",
-              schema: {
-                type: "string",
-                description: "The lead's phone number",
+                  "The appointment time in natural language, e.g. 'tomorrow 2 pm', 'Thursday 10 am'",
               },
               required: true,
             },
           ],
+          staticParameters: [
+            {
+              name: "phone",
+              location: "PARAMETER_LOCATION_BODY",
+              value: callerPhone,
+            },
+            {
+              name: "calendarId",
+              location: "PARAMETER_LOCATION_BODY",
+              value: settings.ghl_calendar_id || "",
+            },
+          ],
           http: {
-            baseUrlPattern: `${APP_URL}/api/tools/book-appointment`,
+            baseUrlPattern:
+              "https://n8n.fatherandsun.solar/webhook/book-appointment",
             httpMethod: "POST",
           },
         },
