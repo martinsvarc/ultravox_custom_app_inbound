@@ -30,6 +30,7 @@ async function seed() {
     CREATE TABLE IF NOT EXISTS settings (
       id INTEGER PRIMARY KEY DEFAULT 1,
       system_prompt TEXT,
+      opener TEXT DEFAULT 'hey there',
       transfer_enabled BOOLEAN DEFAULT true,
       closers JSONB,
       twilio_sid TEXT DEFAULT '',
@@ -179,8 +180,8 @@ When qualified, say: "I want to get you connected with one of our energy consult
 
   await sql`DELETE FROM settings WHERE id = 1`;
   await sql`
-    INSERT INTO settings (id, system_prompt, transfer_enabled, closers, twilio_sid, twilio_auth_token, twilio_phone, ultravox_api_key, ultravox_agent_id, ultravox_voice_id, ghl_calendar_id)
-    VALUES (1, ${systemPrompt}, true, ${closers}::jsonb, '', '', '', '', '', '', '')
+    INSERT INTO settings (id, system_prompt, opener, transfer_enabled, closers, twilio_sid, twilio_auth_token, twilio_phone, ultravox_api_key, ultravox_agent_id, ultravox_voice_id, ghl_calendar_id)
+    VALUES (1, ${systemPrompt}, 'hey there', true, ${closers}::jsonb, '', '', '', '', '', '', '')
   `;
 
   console.log("Seed complete: 6 calls + 1 settings row inserted.");

@@ -16,6 +16,7 @@ export async function GET() {
   const s = rows[0];
   return NextResponse.json({
     system_prompt: s.system_prompt,
+    opener: s.opener || "hey there",
     transfer_enabled: s.transfer_enabled,
     closers: s.closers,
     twilio_sid: maskCred(s.twilio_sid),
@@ -39,6 +40,7 @@ export async function PATCH(req: NextRequest) {
 
   const fields: Record<string, string> = {
     system_prompt: "system_prompt",
+    opener: "opener",
     transfer_enabled: "transfer_enabled",
     closers: "closers",
     twilio_sid: "twilio_sid",
@@ -90,6 +92,8 @@ export async function PATCH(req: NextRequest) {
 
   const newSystemPrompt =
     "system_prompt" in body ? body.system_prompt : row.system_prompt;
+  const newOpener =
+    "opener" in body ? body.opener : (row.opener || "hey there");
   const newTransferEnabled =
     "transfer_enabled" in body
       ? Boolean(body.transfer_enabled)
@@ -126,6 +130,7 @@ export async function PATCH(req: NextRequest) {
   await sql`
     UPDATE settings SET
       system_prompt = ${newSystemPrompt},
+      opener = ${newOpener},
       transfer_enabled = ${newTransferEnabled},
       closers = ${newClosers}::jsonb,
       twilio_sid = ${newTwilioSid},

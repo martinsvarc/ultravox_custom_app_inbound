@@ -10,6 +10,7 @@ interface Closer {
 
 interface Settings {
   system_prompt: string;
+  opener: string;
   transfer_enabled: boolean;
   closers: Closer[];
   twilio_sid: string;
@@ -40,6 +41,7 @@ export function SettingsClient({
     initialSettings.transfer_enabled
   );
   const [closers, setClosers] = useState<Closer[]>(initialSettings.closers);
+  const [opener, setOpener] = useState(initialSettings.opener);
   const [prompt, setPrompt] = useState(initialSettings.system_prompt);
   const [saving, setSaving] = useState(false);
 
@@ -89,6 +91,7 @@ export function SettingsClient({
     try {
       const body: Record<string, unknown> = {
         system_prompt: prompt,
+        opener,
         transfer_enabled: transferEnabled,
         closers,
         twilio_phone: twilioPhone,
@@ -213,6 +216,32 @@ export function SettingsClient({
             + Add closer
           </button>
         </div>
+      </div>
+
+      {/* Opener */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Opener</div>
+        </div>
+        <p
+          style={{
+            fontSize: "0.78rem",
+            color: "var(--text-secondary)",
+            fontWeight: 300,
+            marginBottom: "16px",
+            lineHeight: 1.6,
+          }}
+        >
+          The first thing the AI says when it picks up. Keep it short and natural.
+        </p>
+        <input
+          type="text"
+          className="cred-input"
+          value={opener}
+          onChange={(e) => setOpener(e.target.value)}
+          placeholder="hey there"
+          style={{ width: "100%", fontSize: "0.95rem" }}
+        />
       </div>
 
       {/* AI Prompt */}

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 
-const APP_URL =
+const APP_URL_RAW =
   process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const APP_URL = APP_URL_RAW.replace(/\/+$/, "");
 
 interface Closer {
   name: string;
@@ -19,6 +20,57 @@ function populatePrompt(
     result = result.replace(new RegExp(`\\{\\{${key}\\}\\}`, "g"), value);
   }
   return result;
+}
+
+function getTimeSinceSubmission(submittedAt?: string): string {
+  if (!submittedAt) return "";
+  const diff = Date.now() - new Date(submittedAt).getTime();
+  const minutes = diff / (1000 * 60);
+  if (minutes < 10) return "just submitted their form minutes ago";
+  const hours = diff / (1000 * 60 * 60);
+  if (hours < 24) return "submitted their form earlier today";
+  const days = diff / (1000 * 60 * 60 * 24);
+  if (days < 7) return "submitted their form a few days ago";
+  return "submitted their form a while back";
+}
+
+interface LookupResult {
+  found: boolean;
+  name?: string;
+  contactId?: string;
+  billAmount?: string;
+  creditRange?: string;
+  homeowner?: boolean;
+  email?: string;
+  submittedAt?: string;
+}
+
+async function lookupContactBeforeCall(
+  phone: string
+): Promise<LookupResult | null> {
+  const n8nUrl = process.env.N8N_LOOKUP_CONTACT_URL;
+  if (!n8nUrl || !phone) return null;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2000);
+
+  try {
+    const res = await fetch(n8nUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data.found) return null;
+    return data as LookupResult;
+  } catch {
+    clearTimeout(timeout);
+    return null;
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -41,16 +93,26 @@ export async function POST(req: NextRequest) {
 
     const settings = settingsRows[0];
 
-    // Template variables — lookupContact tool will populate these mid-call
-    // We only fill what we know at call start (phone number)
+    // Pre-call GHL lookup via N8N (2s timeout, fallback to empty strings)
+    const lookup = await lookupContactBeforeCall(callerPhone);
+
+    const contactId = lookup?.contactId || "unknown";
+    const leadName = lookup?.name || "";
+
+    // Build template vars with real data from GHL if available
     const templateVars: Record<string, string> = {
-      leadName: "",
+      leadName,
       leadPhone: callerPhone,
-      billAmount: "",
-      creditRange: "",
-      homeowner: "",
-      email: "",
-      timeSinceSubmission: "",
+      billAmount: lookup?.billAmount || "",
+      creditRange: lookup?.creditRange || "",
+      homeowner:
+        lookup?.homeowner !== undefined
+          ? lookup.homeowner
+            ? "yes"
+            : "no"
+          : "",
+      email: lookup?.email || "",
+      timeSinceSubmission: getTimeSinceSubmission(lookup?.submittedAt),
     };
 
     const systemPrompt = populatePrompt(
@@ -64,16 +126,13 @@ export async function POST(req: NextRequest) {
         temporaryTool: {
           modelToolName: "lookupContact",
           description:
-            "Look up information about the lead calling based on their phone number. Call this at the start of every conversation.",
-          dynamicParameters: [
+            "Look up information about the lead calling based on their phone number. The caller's information is already loaded in your context — only use this tool if specific data is missing or needs refreshing mid-call. Do not call it at the start of every call.",
+          dynamicParameters: [],
+          staticParameters: [
             {
               name: "phone",
               location: "PARAMETER_LOCATION_BODY",
-              schema: {
-                type: "string",
-                description: "The caller's phone number",
-              },
-              required: true,
+              value: callerPhone,
             },
           ],
           http: {
@@ -211,13 +270,15 @@ export async function POST(req: NextRequest) {
         model: "fixie-ai/ultravox-v0.7",
         voice: settings.ultravox_voice_id || undefined,
         medium: { twilio: {} },
-        firstSpeakerSettings: { agent: {} },
+        firstSpeakerSettings: {
+          agent: { text: settings.opener || "hey there" },
+        },
         recordingEnabled: true,
         selectedTools,
         metadata: {
-          contactId: "unknown",
+          contactId,
           leadPhone: callerPhone,
-          leadName: "",
+          leadName,
         },
       }),
     });

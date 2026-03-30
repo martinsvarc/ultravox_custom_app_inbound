@@ -14,8 +14,16 @@ function getTimeSinceSubmission(submittedAt?: string): string {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const phone = body.phone || "";
+    const url = new URL(req.url);
+    const queryPhone = url.searchParams.get("phone") || "";
+    let bodyPhone = "";
+    try {
+      const body = await req.json();
+      bodyPhone = body.phone || "";
+    } catch {
+      // No body or invalid JSON — that's fine
+    }
+    const phone = queryPhone || bodyPhone;
     const n8nUrl = process.env.N8N_LOOKUP_CONTACT_URL;
 
     if (!n8nUrl || !phone) {
