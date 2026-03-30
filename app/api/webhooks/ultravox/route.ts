@@ -38,12 +38,13 @@ function detectOutcome(
   const toolNames = toolCalls.map((m) => m.toolName || "").filter(Boolean);
 
   if (
+    toolNames.includes("transferCall") ||
     toolNames.includes("warmTransfer") ||
     endReason === "transferred"
   ) {
     // Try to find who was transferred to from tool result
     const transferResult = messages.find(
-      (m) => m.role === "tool_result" && m.toolName === "warmTransfer"
+      (m) => m.role === "tool_result" && (m.toolName === "transferCall" || m.toolName === "warmTransfer")
     );
     const sub = transferResult?.text
       ? (() => {

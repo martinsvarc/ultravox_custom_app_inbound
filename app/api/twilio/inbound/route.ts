@@ -131,7 +131,7 @@ export async function POST(req: NextRequest) {
         .map((c) => c.name)
         .join(", ");
       systemPrompt += `\n\nCRITICAL INSTRUCTION — LIVE TRANSFER MODE IS ON:
-When a lead is qualified, you MUST use the warmTransfer tool to transfer them immediately. Do NOT offer to book an appointment. Do NOT ask if they want to be transferred. Just say something like "I want to get you connected with one of our energy consultants right now — give me just a moment" and call the warmTransfer tool. Available closers: ${closerNames}. This is your #1 priority for qualified leads.`;
+When a lead is qualified, you MUST use the transferCall tool to transfer them immediately. Do NOT offer to book an appointment. Do NOT ask if they want to be transferred. Just say something like "I want to get you connected with one of our energy consultants right now — give me just a moment" and call the transferCall tool. Available closers: ${closerNames}. This is your #1 priority for qualified leads.`;
     } else {
       systemPrompt += `\n\nINSTRUCTION — BOOKING MODE:
 Live transfers are currently turned off. When a lead is qualified, book them an appointment using the bookAppointment tool. Do NOT mention transferring to anyone.`;
@@ -167,7 +167,7 @@ Live transfers are currently turned off. When a lead is qualified, book them an 
       // Transfer mode — connect qualified leads to a closer immediately
       selectedTools.push({
         temporaryTool: {
-          modelToolName: "warmTransfer",
+          modelToolName: "transferCall",
           description:
             "Transfer this call to a solar energy consultant RIGHT NOW. You MUST use this tool as soon as the lead is qualified. Do not offer to book an appointment — transfer them immediately. This is your primary action for qualified leads.",
           dynamicParameters: [],
@@ -181,6 +181,13 @@ Live transfers are currently turned off. When a lead is qualified, book them an 
               name: "contactId",
               location: "PARAMETER_LOCATION_BODY",
               value: contactId,
+            },
+          ],
+          automaticParameters: [
+            {
+              name: "ultravoxCallId",
+              location: "PARAMETER_LOCATION_BODY",
+              knownValue: "KNOWN_PARAM_CALL_ID",
             },
           ],
           http: {
@@ -290,7 +297,8 @@ Live transfers are currently turned off. When a lead is qualified, book them an 
 
     if (!ultravoxRes.ok) {
       const err = await ultravoxRes.text();
-      console.error("Ultravox API error:", err);
+      console.error("Ultravox API error:", ultravoxRes.status, err);
+      console.error("Request body:", JSON.stringify({ systemPrompt: systemPrompt.slice(0, 100) + "...", selectedTools }, null, 2));
       return new NextResponse(
         '<?xml version="1.0" encoding="UTF-8"?><Response><Say>We are experiencing technical difficulties. Please try again later.</Say></Response>',
         { headers: { "Content-Type": "text/xml" } }
