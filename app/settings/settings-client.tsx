@@ -11,6 +11,7 @@ interface Closer {
 interface Settings {
   system_prompt: string;
   opener: string;
+  opener_speaks_first: boolean;
   transfer_enabled: boolean;
   closers: Closer[];
   twilio_sid: string;
@@ -42,6 +43,9 @@ export function SettingsClient({
   );
   const [closers, setClosers] = useState<Closer[]>(initialSettings.closers);
   const [opener, setOpener] = useState(initialSettings.opener);
+  const [openerSpeaksFirst, setOpenerSpeaksFirst] = useState(
+    initialSettings.opener_speaks_first
+  );
   const [prompt, setPrompt] = useState(initialSettings.system_prompt);
   const [saving, setSaving] = useState(false);
 
@@ -92,6 +96,7 @@ export function SettingsClient({
       const body: Record<string, unknown> = {
         system_prompt: prompt,
         opener,
+        opener_speaks_first: openerSpeaksFirst,
         transfer_enabled: transferEnabled,
         closers,
         twilio_phone: twilioPhone,
@@ -242,6 +247,35 @@ export function SettingsClient({
           placeholder="hey there"
           style={{ width: "100%", fontSize: "0.95rem" }}
         />
+        <div className="toggle-row" style={{ marginTop: "20px" }}>
+          <div className="toggle-label">
+            <strong>AI speaks first</strong>
+            <span>
+              When on, the AI says the opener immediately. When off, it waits
+              for the caller to speak first.
+            </span>
+          </div>
+          <label className="toggle-switch">
+            <input
+              type="checkbox"
+              checked={openerSpeaksFirst}
+              onChange={(e) => setOpenerSpeaksFirst(e.target.checked)}
+            />
+            <span className="toggle-track"></span>
+          </label>
+        </div>
+        <div
+          style={{
+            marginTop: "12px",
+            fontSize: "0.75rem",
+            color: openerSpeaksFirst ? "var(--text-muted)" : "#4caf76",
+            fontWeight: 500,
+          }}
+        >
+          {openerSpeaksFirst
+            ? "● AI greets immediately"
+            : "○ AI waits for caller to speak"}
+        </div>
       </div>
 
       {/* AI Prompt */}

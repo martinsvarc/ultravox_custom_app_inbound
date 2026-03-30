@@ -270,9 +270,9 @@ export async function POST(req: NextRequest) {
         model: "fixie-ai/ultravox-v0.7",
         voice: settings.ultravox_voice_id || undefined,
         medium: { twilio: {} },
-        firstSpeakerSettings: {
-          agent: { text: settings.opener || "hey there" },
-        },
+        firstSpeakerSettings: settings.opener_speaks_first !== false
+          ? { agent: { text: settings.opener || "hey there" } }
+          : { user: {} },
         recordingEnabled: true,
         selectedTools,
         metadata: {

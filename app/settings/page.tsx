@@ -7,6 +7,7 @@ interface SettingsRow {
   id: number;
   system_prompt: string;
   opener: string;
+  opener_speaks_first: boolean;
   transfer_enabled: boolean;
   closers: { name: string; phone: string; priority: number }[];
   twilio_sid: string;
@@ -36,6 +37,7 @@ export default async function SettingsPage() {
   const settings = rows[0] || {
     system_prompt: "",
     opener: "hey there",
+    opener_speaks_first: true,
     transfer_enabled: true,
     closers: [],
     twilio_sid: "",
@@ -52,6 +54,7 @@ export default async function SettingsPage() {
       initialSettings={{
         system_prompt: settings.system_prompt || "",
         opener: settings.opener || "hey there",
+        opener_speaks_first: settings.opener_speaks_first !== false,
         transfer_enabled: settings.transfer_enabled,
         closers: settings.closers || [],
         twilio_sid: maskCred(settings.twilio_sid),
