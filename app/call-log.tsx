@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
 
 interface Call {
   id: number;
@@ -114,6 +114,82 @@ function getDateBounds(
       from.setHours(0, 0, 0, 0);
   }
   return { from, to };
+}
+
+function RecPlayer({ url, duration }: { url: string; duration: number }) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [audioDuration, setAudioDuration] = useState(duration);
+
+  const toggle = useCallback(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (playing) {
+      a.pause();
+    } else {
+      a.play();
+    }
+    setPlaying(!playing);
+  }, [playing]);
+
+  return (
+    <div className="rec-player">
+      <audio
+        ref={audioRef}
+        src={url}
+        preload="metadata"
+        onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime || 0)}
+        onLoadedMetadata={() => {
+          const d = audioRef.current?.duration;
+          if (d && isFinite(d)) setAudioDuration(d);
+        }}
+        onEnded={() => {
+          setPlaying(false);
+          setCurrentTime(0);
+        }}
+      />
+      <button className="rec-play" onClick={toggle}>
+        <svg viewBox="0 0 24 24">
+          {playing ? (
+            <>
+              <rect x="6" y="4" width="4" height="16" />
+              <rect x="14" y="4" width="4" height="16" />
+            </>
+          ) : (
+            <polygon points="6,3 20,12 6,21" />
+          )}
+        </svg>
+      </button>
+      <div className="rec-track">
+        <div
+          className="rec-bar-wrap"
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const pct = (e.clientX - rect.left) / rect.width;
+            const a = audioRef.current;
+            if (a) {
+              a.currentTime = pct * audioDuration;
+              setCurrentTime(a.currentTime);
+            }
+          }}
+        >
+          <div
+            className="rec-bar-fill"
+            style={{
+              width: audioDuration > 0
+                ? `${(currentTime / audioDuration) * 100}%`
+                : "0%",
+            }}
+          ></div>
+        </div>
+        <div className="rec-times">
+          <span>{fmtMinSec(Math.floor(currentTime))}</span>
+          <span>{fmtMinSec(Math.floor(audioDuration))}</span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function CallLog({ calls }: { calls: Call[] }) {
@@ -463,22 +539,10 @@ export function CallLog({ calls }: { calls: Call[] }) {
                     <div>
                       <div className="detail-label">Recording</div>
                       {c.recording_url ? (
-                        <div className="rec-player">
-                          <button className="rec-play">
-                            <svg viewBox="0 0 24 24">
-                              <polygon points="6,3 20,12 6,21" />
-                            </svg>
-                          </button>
-                          <div className="rec-track">
-                            <div className="rec-bar-wrap">
-                              <div className="rec-bar-fill"></div>
-                            </div>
-                            <div className="rec-times">
-                              <span>0:00</span>
-                              <span>{fmtMinSec(c.duration_seconds)}</span>
-                            </div>
-                          </div>
-                        </div>
+                        <RecPlayer
+                          url={c.recording_url}
+                          duration={c.duration_seconds}
+                        />
                       ) : (
                         <div className="no-rec">No recording available</div>
                       )}
