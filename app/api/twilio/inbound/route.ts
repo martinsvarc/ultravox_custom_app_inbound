@@ -130,11 +130,18 @@ export async function POST(req: NextRequest) {
         .sort((a, b) => a.priority - b.priority)
         .map((c) => c.name)
         .join(", ");
-      systemPrompt += `\n\nCRITICAL INSTRUCTION — LIVE TRANSFER MODE IS ON:
-When a lead is qualified, you MUST use the transferCall tool to transfer them immediately. Do NOT offer to book an appointment. Do NOT ask if they want to be transferred. Just say something like "I want to get you connected with one of our energy consultants right now — give me just a moment" and call the transferCall tool. Available closers: ${closerNames}. This is your #1 priority for qualified leads.`;
+
+      // Prepend so it's the first thing the model reads — overrides any booking
+      // language in the base prompt. Also append as a reminder at the end.
+      const transferDirective = `LIVE TRANSFER MODE IS ACTIVE. THIS OVERRIDES ALL OTHER INSTRUCTIONS.
+You have ONE action for qualified leads: call the transferCall tool immediately. Do NOT book appointments. Do NOT offer to schedule. Do NOT ask permission. The moment a lead is qualified, say "Let me get you connected with one of our energy consultants right now — one moment" and call transferCall. Available consultants: ${closerNames}.
+——————————————————————————\n\n`;
+
+      systemPrompt = transferDirective + systemPrompt + `\n\n——————————————————————————
+REMINDER: Transfer mode is ON. Use transferCall the moment the lead qualifies. Never use bookAppointment. Never suggest scheduling.`;
     } else {
-      systemPrompt += `\n\nINSTRUCTION — BOOKING MODE:
-Live transfers are currently turned off. When a lead is qualified, book them an appointment using the bookAppointment tool. Do NOT mention transferring to anyone.`;
+      systemPrompt += `\n\nBOOKING MODE IS ACTIVE:
+Live transfers are off. When a lead qualifies, book an appointment using the bookAppointment tool. Do NOT mention transferring to anyone.`;
     }
 
     // Build selectedTools
@@ -169,7 +176,8 @@ Live transfers are currently turned off. When a lead is qualified, book them an 
         temporaryTool: {
           modelToolName: "transferCall",
           description:
-            "Transfer this call to a solar energy consultant RIGHT NOW. You MUST use this tool as soon as the lead is qualified. Do not offer to book an appointment — transfer them immediately. This is your primary action for qualified leads.",
+            "Transfer this call to a live solar energy consultant. Call this tool the moment the lead is qualified — do not ask, do not offer to schedule, just transfer. This is the ONLY valid action for a qualified lead when transfer mode is active.",
+          defaultReaction: "REACT_SPEAKS",
           dynamicParameters: [],
           staticParameters: [
             {
