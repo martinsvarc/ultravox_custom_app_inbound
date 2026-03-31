@@ -177,7 +177,7 @@ Live transfers are off. When a lead qualifies, book an appointment using the boo
           modelToolName: "transferCall",
           description:
             "Transfer this call to a live solar energy consultant. Call this tool the moment the lead is qualified — do not ask, do not offer to schedule, just transfer. This is the ONLY valid action for a qualified lead when transfer mode is active.",
-          defaultReaction: "REACT_SPEAKS",
+          defaultReaction: "AGENT_REACTION_SPEAKS",
           dynamicParameters: [],
           staticParameters: [
             {
