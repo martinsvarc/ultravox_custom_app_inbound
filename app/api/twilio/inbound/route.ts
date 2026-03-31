@@ -178,6 +178,11 @@ Live transfers are currently turned off. When a lead is qualified, book them an 
               value: callSid,
             },
             {
+              name: "accountSid",
+              location: "PARAMETER_LOCATION_BODY",
+              value: params.get("AccountSid") || settings.twilio_sid || "",
+            },
+            {
               name: "contactId",
               location: "PARAMETER_LOCATION_BODY",
               value: contactId,

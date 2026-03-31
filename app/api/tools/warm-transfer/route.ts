@@ -13,9 +13,9 @@ interface Closer {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { callSid } = body;
+    const { callSid, accountSid: bodyAccountSid } = body;
 
-    console.log("warmTransfer called — callSid:", callSid);
+    console.log("warmTransfer called — callSid:", callSid, "accountSid:", bodyAccountSid);
 
     if (!callSid) {
       console.error("warmTransfer: missing callSid");
@@ -40,15 +40,22 @@ export async function POST(req: NextRequest) {
 
     const { twilio_sid, twilio_auth_token, twilio_phone, closers } = settings[0];
 
-    if (!twilio_sid || !twilio_auth_token) {
-      console.error("warmTransfer: missing Twilio credentials");
+    // Use accountSid passed directly in the body (from Twilio webhook params),
+    // falling back to what's stored in settings
+    const accountSid = bodyAccountSid || twilio_sid || "";
+
+    console.log("warmTransfer: accountSid resolved to:", accountSid ? accountSid.slice(0, 6) + "..." : "(empty)");
+    console.log("warmTransfer: auth token present:", !!twilio_auth_token);
+
+    if (!accountSid || !twilio_auth_token) {
+      console.error("warmTransfer: missing credentials — accountSid:", !!accountSid, "authToken:", !!twilio_auth_token);
       return NextResponse.json({
         result: "error",
-        message: "Transfer not configured — missing Twilio credentials.",
+        message: `Transfer not configured — missing ${!accountSid ? "account SID" : "auth token"}.`,
       });
     }
 
-    const client = twilio(twilio_sid, twilio_auth_token);
+    const client = twilio(accountSid, twilio_auth_token);
     const sortedClosers = ((closers || []) as Closer[]).sort(
       (a, b) => a.priority - b.priority
     );
