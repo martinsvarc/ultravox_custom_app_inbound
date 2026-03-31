@@ -86,7 +86,7 @@ IMPORTANT: The caller was just on hold while we tried to connect them with a con
             },
           ],
           http: {
-            baseUrlPattern: "https://n8n.fatherandsun.solar/webhook/book-appointment",
+            baseUrlPattern: `${APP_URL}/api/tools/book-appointment`,
             httpMethod: "POST",
           },
         },

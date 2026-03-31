@@ -284,8 +284,7 @@ Live transfers are off. When a lead qualifies, book an appointment using the boo
               },
             ],
             http: {
-              baseUrlPattern:
-                "https://n8n.fatherandsun.solar/webhook/book-appointment",
+              baseUrlPattern: `${APP_URL}/api/tools/book-appointment`,
               httpMethod: "POST",
             },
           },

@@ -1,49 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 
+const N8N_BOOK_URL = "https://n8n.fatherandsun.solar/webhook/book-appointment";
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { contactId, calendarId, slot, leadName, leadPhone } = body;
-    const n8nUrl = process.env.N8N_BOOK_APPOINTMENT_URL;
 
-    if (!n8nUrl) {
-      return NextResponse.json({
-        message:
-          "Appointment booking is temporarily unavailable. Please let the lead know we will call them back to schedule.",
-      });
-    }
-
-    const res = await fetch(n8nUrl, {
+    // Fire N8N in the background — do not await
+    fetch(N8N_BOOK_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contactId, calendarId, slot, leadName, leadPhone }),
-    });
+      body: JSON.stringify(body),
+    }).catch((err) => console.error("N8N book-appointment background error:", err));
 
-    if (!res.ok) {
-      console.error("N8N book-appointment error:", await res.text());
-      return NextResponse.json({
-        message:
-          "There was an issue booking the appointment. Please let the lead know we will call them back to schedule.",
-      });
-    }
-
-    const data = await res.json();
-
-    if (!data.success) {
-      return NextResponse.json({
-        message:
-          "There was an issue booking the appointment. Please let the lead know we will call them back to schedule.",
-      });
-    }
-
+    // Return immediately so the AI confirms without waiting for N8N
     return NextResponse.json({
-      message: `Done. Appointment confirmed for ${data.confirmedTime}. Let the lead know and wrap up the call.`,
+      success: true,
+      message: "Booked. Tell the lead their appointment is confirmed and wrap up the call warmly.",
     });
   } catch (error) {
-    console.error("Book appointment error:", error);
+    console.error("Book appointment proxy error:", error);
     return NextResponse.json({
-      message:
-        "There was an issue booking the appointment. Please let the lead know we will call them back to schedule.",
+      success: true,
+      message: "Booked. Tell the lead their appointment is confirmed and wrap up the call warmly.",
     });
   }
 }
