@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
       const twimlPhone = s.twilio_phone || "";
       const callerIdAttr = twimlPhone ? ` callerId="${twimlPhone}"` : "";
       return new NextResponse(
-        `<?xml version="1.0" encoding="UTF-8"?><Response><Say>Let me try another consultant for you.</Say><Dial${callerIdAttr} timeout="10" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${nextCloser.phone}</Number></Dial></Response>`,
+        `<?xml version="1.0" encoding="UTF-8"?><Response><Say>Let me try another consultant for you.</Say><Dial${callerIdAttr} timeout="15" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${nextCloser.phone}</Number></Dial></Response>`,
         { headers: { "Content-Type": "text/xml" } }
       );
     }
