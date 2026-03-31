@@ -190,6 +190,31 @@ export async function POST(req: NextRequest) {
       VALUES (${leadName}, ${leadPhone}, ${outcome}, ${outcomeSub}, ${oneliner}, ${ghlContactUrl}, ${durationSeconds}, ${recordingUrl}, ${shortSummary}, NOW())
     `;
 
+    // Fire end-of-call summary to N8N (non-blocking)
+    const n8nPayload = {
+      leadName,
+      leadPhone,
+      contactId,
+      outcome,
+      outcomeSub,
+      oneliner,
+      shortSummary,
+      durationSeconds,
+      recordingUrl: recordingUrl
+        ? `${process.env.NEXT_PUBLIC_APP_URL || ""}${recordingUrl}`
+        : "",
+      ghlContactUrl,
+      callId: call.callId || "",
+      endReason,
+      createdAt: new Date().toISOString(),
+    };
+
+    fetch("https://n8n.fatherandsun.solar/webhook/1e1dcd29-32b9-4d12-985f-59da7058023d", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(n8nPayload),
+    }).catch((err) => console.error("N8N end-of-call webhook error:", err));
+
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Ultravox webhook error:", error);
