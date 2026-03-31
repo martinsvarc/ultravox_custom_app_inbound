@@ -248,7 +248,7 @@ Live transfers are off. When a lead qualifies, book an appointment using the boo
           temporaryTool: {
             modelToolName: "bookAppointment",
             description:
-              "Book a solar consultation appointment for a qualified lead. Use after the lead has agreed on a time.",
+              "Book a solar consultation appointment for a qualified lead. Before calling this tool you MUST have confirmed both a time AND the lead's home address (street, city, state). Ask for the address if you don't have it.",
             dynamicParameters: [
               {
                 name: "time",
@@ -257,6 +257,16 @@ Live transfers are off. When a lead qualifies, book an appointment using the boo
                   type: "string",
                   description:
                     "The appointment time in natural language, e.g. 'tomorrow 2 pm', 'Thursday 10 am'",
+                },
+                required: true,
+              },
+              {
+                name: "address",
+                location: "PARAMETER_LOCATION_BODY",
+                schema: {
+                  type: "string",
+                  description:
+                    "The lead's full home address, e.g. '123 Main St, Tampa, FL 33601'",
                 },
                 required: true,
               },

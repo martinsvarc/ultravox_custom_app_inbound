@@ -57,7 +57,7 @@ IMPORTANT: The caller was just on hold while we tried to connect them with a con
       {
         temporaryTool: {
           modelToolName: "bookAppointment",
-          description: "Book a solar consultation appointment. Use this immediately after confirming a time with the lead.",
+          description: "Book a solar consultation appointment. Before calling this tool you MUST have confirmed both a time AND the lead's home address. Ask for the address if you don't have it.",
           dynamicParameters: [
             {
               name: "time",
@@ -65,6 +65,15 @@ IMPORTANT: The caller was just on hold while we tried to connect them with a con
               schema: {
                 type: "string",
                 description: "The appointment time, e.g. 'tomorrow 2 pm'",
+              },
+              required: true,
+            },
+            {
+              name: "address",
+              location: "PARAMETER_LOCATION_BODY",
+              schema: {
+                type: "string",
+                description: "The lead's full home address, e.g. '123 Main St, Tampa, FL 33601'",
               },
               required: true,
             },
