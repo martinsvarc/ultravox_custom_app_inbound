@@ -29,71 +29,87 @@ async function fetchCallMessages(
 function detectOutcome(
   messages: UltravoxMessage[],
   endReason: string,
-  durationSeconds: number
+  durationSeconds: number,
+  shortSummary: string
 ): { outcome: string; outcomeSub: string } {
-  // Check which tools were invoked during the call
-  const toolCalls = messages.filter(
-    (m) => m.role === "tool_call" || m.role === "tool_result"
-  );
-  const toolNames = toolCalls.map((m) => m.toolName || "").filter(Boolean);
+  // Primary signal: tool usage (check all roles since Ultravox may vary)
+  const allToolNames = messages
+    .map((m) => m.toolName || "")
+    .filter(Boolean);
+
+  console.log("detectOutcome — toolNames:", allToolNames, "endReason:", endReason);
 
   if (
-    toolNames.includes("transferCall") ||
-    toolNames.includes("warmTransfer") ||
+    allToolNames.includes("transferCall") ||
+    allToolNames.includes("warmTransfer") ||
     endReason === "transferred"
   ) {
-    // Try to find who was transferred to from tool result
     const transferResult = messages.find(
-      (m) => m.role === "tool_result" && (m.toolName === "transferCall" || m.toolName === "warmTransfer")
+      (m) => m.toolName === "transferCall" || m.toolName === "warmTransfer"
     );
-    const sub = transferResult?.text
-      ? (() => {
-          try {
-            const r = JSON.parse(transferResult.text);
-            return r.closerName ? `→ ${r.closerName}` : "→ Closer";
-          } catch {
-            return "→ Closer";
-          }
-        })()
-      : "→ Closer";
+    let sub = "→ Closer";
+    if (transferResult?.text) {
+      try {
+        const r = JSON.parse(transferResult.text);
+        if (r.closerName) sub = `→ ${r.closerName}`;
+      } catch { /* use default */ }
+    }
     return { outcome: "transferred", outcomeSub: sub };
   }
 
-  if (toolNames.includes("bookAppointment")) {
-    const bookResult = messages.find(
-      (m) => m.role === "tool_result" && m.toolName === "bookAppointment"
-    );
+  if (allToolNames.includes("bookAppointment")) {
+    const bookResult = messages.find((m) => m.toolName === "bookAppointment");
     let sub = "";
     if (bookResult?.text) {
       try {
         const r = JSON.parse(bookResult.text);
         sub = r.appointmentTime || r.time || "";
       } catch {
-        // Use raw text if not JSON
         sub = bookResult.text.slice(0, 60);
       }
     }
     return { outcome: "booked", outcomeSub: sub };
   }
 
-  // Check short summary or transcript for disqualification signals
-  const agentMessages = messages
-    .filter((m) => m.role === "agent" && m.text)
-    .map((m) => m.text!.toLowerCase());
-  const mentioned = agentMessages.join(" ");
+  // Fallback: use the short summary text
+  const summary = shortSummary.toLowerCase();
 
   if (
-    mentioned.includes("not a homeowner") ||
-    mentioned.includes("renter") ||
-    mentioned.includes("only work with homeowner")
+    summary.includes("transferred") ||
+    summary.includes("transfer") ||
+    summary.includes("connecting") ||
+    summary.includes("connected to")
+  ) {
+    return { outcome: "transferred", outcomeSub: "→ Closer" };
+  }
+
+  if (
+    summary.includes("booked") ||
+    summary.includes("scheduled") ||
+    summary.includes("appointment") ||
+    summary.includes("consultation")
+  ) {
+    return { outcome: "booked", outcomeSub: "" };
+  }
+
+  // Check agent transcript for disqualification
+  const agentText = messages
+    .filter((m) => m.role === "agent" && m.text)
+    .map((m) => m.text!.toLowerCase())
+    .join(" ");
+
+  if (
+    agentText.includes("not a homeowner") ||
+    agentText.includes("renter") ||
+    agentText.includes("only work with homeowner") ||
+    summary.includes("renter") ||
+    summary.includes("not a homeowner")
   ) {
     return { outcome: "disqualified", outcomeSub: "Renter" };
   }
   if (
-    mentioned.includes("credit") &&
-    (mentioned.includes("below") ||
-      mentioned.includes("not quite") ||
-      mentioned.includes("building"))
+    (agentText.includes("credit") || summary.includes("credit")) &&
+    (agentText.includes("below") || agentText.includes("building") || summary.includes("below"))
   ) {
     return { outcome: "disqualified", outcomeSub: "Bad credit" };
   }
@@ -155,13 +171,14 @@ export async function POST(req: NextRequest) {
     }
 
     const endReason = call.endReason || "";
+    const shortSummary = call.shortSummary || "";
     const { outcome, outcomeSub } = detectOutcome(
       messages,
       endReason,
-      durationSeconds
+      durationSeconds,
+      shortSummary
     );
 
-    const shortSummary = call.shortSummary || "";
     const oneliner = metadata.oneliner || shortSummary.slice(0, 80) || "";
     const ghlContactUrl =
       contactId && contactId !== "unknown"

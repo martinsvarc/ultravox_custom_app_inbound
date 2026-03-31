@@ -75,8 +75,8 @@ export async function POST(req: NextRequest) {
     // This disconnects the Ultravox stream and connects the caller directly to the closer.
     // Use <Dial> with caller ID set to the Twilio number so the closer sees a real number.
     const dialTwiml = twilio_phone
-      ? `<Response><Say>Connecting you now.</Say><Dial callerId="${twilio_phone}" timeout="30" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`
-      : `<Response><Say>Connecting you now.</Say><Dial timeout="30" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`;
+      ? `<Response><Say>Connecting you now.</Say><Dial callerId="${twilio_phone}" timeout="10" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`
+      : `<Response><Say>Connecting you now.</Say><Dial timeout="10" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`;
 
     await client.calls(callSid).update({ twiml: dialTwiml });
 
