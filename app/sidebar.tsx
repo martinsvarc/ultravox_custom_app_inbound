@@ -47,6 +47,13 @@ export function Sidebar() {
           <span className="nav-dot"></span>
           Settings
         </Link>
+        <Link
+          href="/configuration"
+          className={`nav-item ${pathname === "/configuration" ? "active" : ""}`}
+        >
+          <span className="nav-dot"></span>
+          Script Editor
+        </Link>
       </div>
 
       <div className="sidebar-footer">
