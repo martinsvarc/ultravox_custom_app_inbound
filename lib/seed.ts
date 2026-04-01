@@ -42,6 +42,8 @@ async function seed() {
       ultravox_voice_id TEXT DEFAULT '',
       ghl_calendar_id TEXT DEFAULT '',
       business_hours JSONB DEFAULT '{"monday":{"enabled":true,"open":"09:00","close":"18:00"},"tuesday":{"enabled":true,"open":"09:00","close":"18:00"},"wednesday":{"enabled":true,"open":"09:00","close":"18:00"},"thursday":{"enabled":true,"open":"09:00","close":"18:00"},"friday":{"enabled":true,"open":"09:00","close":"18:00"},"saturday":{"enabled":true,"open":"09:00","close":"14:00"},"sunday":{"enabled":false,"open":"","close":""}}'::jsonb,
+      scenario_a_script TEXT DEFAULT '',
+      scenario_b_script TEXT DEFAULT '',
       updated_at TIMESTAMPTZ DEFAULT NOW()
     )
   `;
@@ -50,6 +52,10 @@ async function seed() {
   await sql`
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS business_hours JSONB DEFAULT '{"monday":{"enabled":true,"open":"09:00","close":"18:00"},"tuesday":{"enabled":true,"open":"09:00","close":"18:00"},"wednesday":{"enabled":true,"open":"09:00","close":"18:00"},"thursday":{"enabled":true,"open":"09:00","close":"18:00"},"friday":{"enabled":true,"open":"09:00","close":"18:00"},"saturday":{"enabled":true,"open":"09:00","close":"14:00"},"sunday":{"enabled":false,"open":"","close":""}}'::jsonb
   `;
+
+  // Add scenario script columns if they don't exist (migration for existing deployments)
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS scenario_a_script TEXT DEFAULT ''`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS scenario_b_script TEXT DEFAULT ''`;
 
   // Seed calls
   const now = new Date("2026-03-16T14:35:00Z");
@@ -251,10 +257,14 @@ You're a person looking at their file, not a bot running a checklist. Think out 
     sunday: { enabled: false, open: "", close: "" },
   });
 
+  const scenarioAScript = `All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do: I'm sending you a text right now so you stay at the front of the line. Just reply 'Hi' to confirm and an advisor will call you back within 15 minutes. Sound good?`;
+
+  const scenarioBScript = `Great news — based on what you've told me, you do qualify for the program. The thing is, our advisors are off for the evening, but I don't want you to lose your spot. Here's what I'm going to do: I'm locking in your information right now, and first thing tomorrow morning one of our advisors will give you a personal call. What time works best for you — earlier in the morning or later in the afternoon?`;
+
   await sql`DELETE FROM settings WHERE id = 1`;
   await sql`
-    INSERT INTO settings (id, system_prompt, opener, opener_speaks_first, transfer_enabled, closers, twilio_sid, twilio_auth_token, twilio_phone, ultravox_api_key, ultravox_agent_id, ultravox_voice_id, ghl_calendar_id, business_hours)
-    VALUES (1, ${systemPrompt}, 'Hi, this is Rose. Who am I speaking with?', true, true, ${closers}::jsonb, '', '', '', '', '', '', '', ${businessHours}::jsonb)
+    INSERT INTO settings (id, system_prompt, opener, opener_speaks_first, transfer_enabled, closers, twilio_sid, twilio_auth_token, twilio_phone, ultravox_api_key, ultravox_agent_id, ultravox_voice_id, ghl_calendar_id, business_hours, scenario_a_script, scenario_b_script)
+    VALUES (1, ${systemPrompt}, 'Hi, this is Rose. Who am I speaking with?', true, true, ${closers}::jsonb, '', '', '', '', '', '', '', ${businessHours}::jsonb, ${scenarioAScript}, ${scenarioBScript})
   `;
 
   console.log("Seed complete: 6 calls + 1 settings row inserted.");

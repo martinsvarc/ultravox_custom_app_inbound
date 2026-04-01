@@ -27,6 +27,8 @@ export async function GET() {
     ultravox_agent_id: s.ultravox_agent_id,
     ultravox_voice_id: s.ultravox_voice_id,
     ghl_calendar_id: s.ghl_calendar_id,
+    scenario_a_script: s.scenario_a_script || "",
+    scenario_b_script: s.scenario_b_script || "",
     business_hours: s.business_hours || {
       monday: { enabled: true, open: "09:00", close: "18:00" },
       tuesday: { enabled: true, open: "09:00", close: "18:00" },
@@ -62,6 +64,8 @@ export async function PATCH(req: NextRequest) {
     ultravox_voice_id: "ultravox_voice_id",
     ghl_calendar_id: "ghl_calendar_id",
     business_hours: "business_hours",
+    scenario_a_script: "scenario_a_script",
+    scenario_b_script: "scenario_b_script",
   };
 
   for (const [key, col] of Object.entries(fields)) {
@@ -146,6 +150,10 @@ export async function PATCH(req: NextRequest) {
     "business_hours" in body
       ? JSON.stringify(body.business_hours)
       : JSON.stringify(row.business_hours || {});
+  const newScenarioAScript =
+    "scenario_a_script" in body ? body.scenario_a_script : (row.scenario_a_script || "");
+  const newScenarioBScript =
+    "scenario_b_script" in body ? body.scenario_b_script : (row.scenario_b_script || "");
 
   await sql`
     UPDATE settings SET
@@ -162,6 +170,8 @@ export async function PATCH(req: NextRequest) {
       ultravox_voice_id = ${newUltravoxVoiceId},
       ghl_calendar_id = ${newGhlCalendarId},
       business_hours = ${newBusinessHours}::jsonb,
+      scenario_a_script = ${newScenarioAScript},
+      scenario_b_script = ${newScenarioBScript},
       updated_at = NOW()
     WHERE id = 1
   `;

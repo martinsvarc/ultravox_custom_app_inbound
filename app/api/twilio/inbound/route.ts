@@ -174,6 +174,12 @@ export async function POST(req: NextRequest) {
       settings.business_hours as Record<string, DayHours> | null
     );
 
+    // Read scenario scripts from settings (fall back to defaults)
+    const scenarioAScript = settings.scenario_a_script ||
+      "All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do: I'm sending you a text right now so you stay at the front of the line. Just reply 'Hi' to confirm and an advisor will call you back within 15 minutes. Sound good?";
+    const scenarioBScript = settings.scenario_b_script ||
+      "Great news — based on what you've told me, you do qualify for the program. The thing is, our advisors are off for the evening, but I don't want you to lose your spot. Here's what I'm going to do: I'm locking in your information right now, and first thing tomorrow morning one of our advisors will give you a personal call. What time works best for you — earlier in the morning or later in the afternoon?";
+
     // Inject scenario-specific directive
     if (duringBusinessHours && transferOn) {
       // Business hours + transfers ON → try live transfer, Scenario A fallback
@@ -189,7 +195,7 @@ Once all four gates are confirmed, say something like: "Great, you qualify for o
 Available consultants: ${closerNames}.
 
 IF TRANSFER FAILS (you'll get an error response from transferCall):
-Use the Scenario A approach — say naturally: "All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do: I'm sending you a text right now so you stay at the front of the line. Just reply 'Hi' to confirm and an advisor will call you back within 15 minutes. Sound good?" Then call sendTextScenarioA after they confirm.
+Use the Scenario A approach — deliver this naturally in your own words: "${scenarioAScript}" Then call sendTextScenarioA after they confirm.
 ——————————————————————————\n\n`;
 
       systemPrompt = directive + systemPrompt + `\n\n——————————————————————————
@@ -199,7 +205,7 @@ REMINDER: Transfer mode is ON. Use transferCall the moment the lead qualifies. I
       const directive = `SCENARIO A MODE — BUSINESS HOURS, TRANSFERS OFF.
 
 THE CLOSE — CALLBACK TEXT
-Once all four gates are confirmed, deliver this naturally: "Great, you qualify for our program. All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do: I'm sending you a text right now so you stay at the front of the line. Just reply 'Hi' to confirm and an advisor will call you back within 15 minutes. Sound good?"
+Once all four gates are confirmed, deliver this naturally in your own words: "${scenarioAScript}"
 
 After they confirm, call the sendTextScenarioA tool. Then confirm the text is on its way and use hangUp. Do NOT attempt to transfer. Do NOT book appointments. Do NOT ask for their address.
 ——————————————————————————\n\n`;
@@ -212,7 +218,7 @@ After they confirm, call the sendTextScenarioA tool. Then confirm the text is on
 It is currently after business hours. Our advisors are not available right now.
 
 THE CLOSE — AFTER HOURS LOCK-IN
-Once all four gates are confirmed, deliver this naturally: "Great news — based on what you've told me, you do qualify for the program. The thing is, our advisors are off for the evening, but I don't want you to lose your spot. Here's what I'm going to do: I'm locking in your information right now, and first thing tomorrow morning one of our advisors will give you a personal call. What time works best for you — earlier in the morning or later in the afternoon?"
+Once all four gates are confirmed, deliver this naturally in your own words: "${scenarioBScript}"
 
 After they give a preference, call the notifyScenarioB tool with their timePreference (e.g. "morning" or "afternoon"). Then confirm warmly that they're locked in and use hangUp. Do NOT attempt to transfer. Do NOT book appointments. Do NOT ask for their address.
 ——————————————————————————\n\n`;

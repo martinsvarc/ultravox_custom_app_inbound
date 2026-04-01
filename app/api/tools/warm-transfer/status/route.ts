@@ -49,11 +49,14 @@ export async function POST(req: NextRequest) {
     }
 
     // No more closers — fall back to Scenario A (callback text)
+    const scenarioAScript = s.scenario_a_script ||
+      "All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do: I'm sending you a text right now so you stay at the front of the line. Just reply 'Hi' to confirm and an advisor will call you back within 15 minutes. Sound good?";
+
     const scenarioAPrompt = `You are Rose, the receptionist at Father and Sun Solar. You are warm and friendly.
 
 THE CALLER WAS JUST ON HOLD while you tried to connect them with an advisor, but no one was available. Do NOT re-qualify them — they are already qualified. Your ONLY job now is to deliver the Scenario A script and send them a callback text.
 
-Say this naturally in your own words: "All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do: I'm sending you a text right now so you stay at the front of the line. Just reply 'Hi' to confirm and an advisor will call you back within 15 minutes. Sound good?"
+Say this naturally in your own words: "${scenarioAScript}"
 
 After they confirm, call the sendTextScenarioA tool. Then confirm the text is on its way, wish them a good day, and use hangUp.
 

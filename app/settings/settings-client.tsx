@@ -28,6 +28,8 @@ interface Settings {
   ultravox_voice_id: string;
   ghl_calendar_id: string;
   business_hours: Record<string, DayHours>;
+  scenario_a_script: string;
+  scenario_b_script: string;
 }
 
 function showToast(msg: string) {
@@ -56,6 +58,12 @@ export function SettingsClient({
   const [prompt, setPrompt] = useState(initialSettings.system_prompt);
   const [businessHours, setBusinessHours] = useState<Record<string, DayHours>>(
     initialSettings.business_hours
+  );
+  const [scenarioAScript, setScenarioAScript] = useState(
+    initialSettings.scenario_a_script
+  );
+  const [scenarioBScript, setScenarioBScript] = useState(
+    initialSettings.scenario_b_script
   );
   const [saving, setSaving] = useState(false);
 
@@ -113,6 +121,8 @@ export function SettingsClient({
         transfer_enabled: transferEnabled,
         closers,
         business_hours: businessHours,
+        scenario_a_script: scenarioAScript,
+        scenario_b_script: scenarioBScript,
         twilio_phone: twilioPhone,
         ultravox_agent_id: ultravoxAgentId,
         ultravox_voice_id: ultravoxVoiceId,
@@ -139,8 +149,8 @@ export function SettingsClient({
     }
   }, [
     prompt, opener, openerSpeaksFirst, transferEnabled, closers, businessHours,
-    twilioPhone, ultravoxAgentId, ultravoxVoiceId, ghlCalendarId,
-    twilioSid, twilioAuth, ultravoxKey,
+    scenarioAScript, scenarioBScript, twilioPhone, ultravoxAgentId,
+    ultravoxVoiceId, ghlCalendarId, twilioSid, twilioAuth, ultravoxKey,
   ]);
 
   // Auto-save with 1s debounce on any change
@@ -319,6 +329,72 @@ export function SettingsClient({
               </div>
             );
           })}
+        </div>
+      </div>
+
+      {/* Scenario A Script */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Scenario A — Advisors Busy</div>
+        </div>
+        <p
+          style={{
+            fontSize: "0.78rem",
+            color: "var(--text-secondary)",
+            fontWeight: 300,
+            marginBottom: "16px",
+            lineHeight: 1.6,
+          }}
+        >
+          What Rose says when all advisors are busy during business hours. She'll
+          deliver this naturally then send a callback text.
+        </p>
+        <textarea
+          className="prompt-textarea"
+          value={scenarioAScript}
+          onChange={(e) => setScenarioAScript(e.target.value)}
+          style={{ minHeight: "120px" }}
+        />
+        <div className="textarea-footer">
+          <span className="char-count">
+            {scenarioAScript.length.toLocaleString()} characters
+          </span>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
+            {saving ? "Saving..." : "Auto-saves"}
+          </span>
+        </div>
+      </div>
+
+      {/* Scenario B Script */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Scenario B — After Hours</div>
+        </div>
+        <p
+          style={{
+            fontSize: "0.78rem",
+            color: "var(--text-secondary)",
+            fontWeight: 300,
+            marginBottom: "16px",
+            lineHeight: 1.6,
+          }}
+        >
+          What Rose says when a qualified lead calls after hours. She'll lock in
+          their info and ask for a morning/afternoon preference.
+        </p>
+        <textarea
+          className="prompt-textarea"
+          value={scenarioBScript}
+          onChange={(e) => setScenarioBScript(e.target.value)}
+          style={{ minHeight: "120px" }}
+        />
+        <div className="textarea-footer">
+          <span className="char-count">
+            {scenarioBScript.length.toLocaleString()} characters
+          </span>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
+            {saving ? "Saving..." : "Auto-saves"}
+          </span>
         </div>
       </div>
 
