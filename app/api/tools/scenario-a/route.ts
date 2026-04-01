@@ -9,19 +9,24 @@ export async function POST(req: NextRequest) {
 
     console.log("scenarioA: sending callback text for", leadName, phone);
 
-    // Fire webhook to N8N (non-blocking — respond to Ultravox immediately)
-    fetch(SCENARIO_A_WEBHOOK, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        phone,
-        leadName,
-        contactId,
-        scenario: "A",
-        reason: "advisors_busy",
-        timestamp: new Date().toISOString(),
-      }),
-    }).catch((err) => console.error("Scenario A webhook error:", err));
+    // Fire webhook to N8N — must await so Vercel doesn't kill the process
+    try {
+      const webhookRes = await fetch(SCENARIO_A_WEBHOOK, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone,
+          leadName,
+          contactId,
+          scenario: "A",
+          reason: "advisors_busy",
+          timestamp: new Date().toISOString(),
+        }),
+      });
+      console.log("scenarioA webhook response:", webhookRes.status);
+    } catch (err) {
+      console.error("Scenario A webhook error:", err);
+    }
 
     return NextResponse.json({
       result: "success",

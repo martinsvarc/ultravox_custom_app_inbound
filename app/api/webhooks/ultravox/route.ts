@@ -243,11 +243,16 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString(),
     };
 
-    fetch("https://n8n.fatherandsun.solar/webhook/1e1dcd29-32b9-4d12-985f-59da7058023d", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(n8nPayload),
-    }).catch((err) => console.error("N8N end-of-call webhook error:", err));
+    try {
+      const n8nRes = await fetch("https://n8n.fatherandsun.solar/webhook/1e1dcd29-32b9-4d12-985f-59da7058023d", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(n8nPayload),
+      });
+      console.log("N8N end-of-call webhook response:", n8nRes.status);
+    } catch (err) {
+      console.error("N8N end-of-call webhook error:", err);
+    }
 
     return NextResponse.json({ ok: true });
   } catch (error) {
