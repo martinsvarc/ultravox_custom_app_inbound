@@ -27,6 +27,15 @@ export async function GET() {
     ultravox_agent_id: s.ultravox_agent_id,
     ultravox_voice_id: s.ultravox_voice_id,
     ghl_calendar_id: s.ghl_calendar_id,
+    business_hours: s.business_hours || {
+      monday: { enabled: true, open: "09:00", close: "18:00" },
+      tuesday: { enabled: true, open: "09:00", close: "18:00" },
+      wednesday: { enabled: true, open: "09:00", close: "18:00" },
+      thursday: { enabled: true, open: "09:00", close: "18:00" },
+      friday: { enabled: true, open: "09:00", close: "18:00" },
+      saturday: { enabled: true, open: "09:00", close: "14:00" },
+      sunday: { enabled: false, open: "", close: "" },
+    },
   });
 }
 
@@ -52,6 +61,7 @@ export async function PATCH(req: NextRequest) {
     ultravox_agent_id: "ultravox_agent_id",
     ultravox_voice_id: "ultravox_voice_id",
     ghl_calendar_id: "ghl_calendar_id",
+    business_hours: "business_hours",
   };
 
   for (const [key, col] of Object.entries(fields)) {
@@ -60,7 +70,7 @@ export async function PATCH(req: NextRequest) {
       // Skip masked credential values
       if (typeof val === "string" && val.startsWith("****")) continue;
 
-      if (key === "closers") {
+      if (key === "closers" || key === "business_hours") {
         updates.push(`${col} = $${++idx}::jsonb`);
         values.push(JSON.stringify(val));
       } else if (key === "transfer_enabled") {
@@ -132,6 +142,10 @@ export async function PATCH(req: NextRequest) {
       : row.ultravox_voice_id;
   const newGhlCalendarId =
     "ghl_calendar_id" in body ? body.ghl_calendar_id : row.ghl_calendar_id;
+  const newBusinessHours =
+    "business_hours" in body
+      ? JSON.stringify(body.business_hours)
+      : JSON.stringify(row.business_hours || {});
 
   await sql`
     UPDATE settings SET
@@ -147,6 +161,7 @@ export async function PATCH(req: NextRequest) {
       ultravox_agent_id = ${newUltravoxAgentId},
       ultravox_voice_id = ${newUltravoxVoiceId},
       ghl_calendar_id = ${newGhlCalendarId},
+      business_hours = ${newBusinessHours}::jsonb,
       updated_at = NOW()
     WHERE id = 1
   `;

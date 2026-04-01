@@ -237,6 +237,9 @@ export function CallLog({ calls }: { calls: Call[] }) {
       transferred: allInRange.filter((c) => c.outcome === "transferred")
         .length,
       booked: allInRange.filter((c) => c.outcome === "booked").length,
+      callback: allInRange.filter((c) => c.outcome === "callback").length,
+      after_hours: allInRange.filter((c) => c.outcome === "after_hours")
+        .length,
       disqualified: allInRange.filter((c) => c.outcome === "disqualified")
         .length,
       dropped: allInRange.filter((c) => c.outcome === "dropped").length,
@@ -328,7 +331,7 @@ export function CallLog({ calls }: { calls: Call[] }) {
       {/* Toolbar */}
       <div className="toolbar">
         <div className="toolbar-left">
-          {["all", "transferred", "booked", "disqualified", "dropped"].map(
+          {["all", "transferred", "booked", "callback", "after_hours", "disqualified", "dropped"].map(
             (f) => (
               <button
                 key={f}
@@ -338,7 +341,9 @@ export function CallLog({ calls }: { calls: Call[] }) {
                   setExpandedId(null);
                 }}
               >
-                {f[0].toUpperCase() + f.slice(1)}
+                {f === "after_hours"
+                  ? "After Hours"
+                  : f[0].toUpperCase() + f.slice(1)}
               </button>
             )
           )}
@@ -459,6 +464,16 @@ export function CallLog({ calls }: { calls: Call[] }) {
         <div className="stat-item">
           <div className="stat-value green">{stats.booked}</div>
           <div className="stat-label">Booked</div>
+        </div>
+        <div className="stats-divider"></div>
+        <div className="stat-item">
+          <div className="stat-value" style={{ color: "#64b5f6" }}>{stats.callback}</div>
+          <div className="stat-label">Callback</div>
+        </div>
+        <div className="stats-divider"></div>
+        <div className="stat-item">
+          <div className="stat-value" style={{ color: "#b39ddb" }}>{stats.after_hours}</div>
+          <div className="stat-label">After Hours</div>
         </div>
         <div className="stats-divider"></div>
         <div className="stat-item">

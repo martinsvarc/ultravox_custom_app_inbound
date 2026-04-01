@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from "next/server";
+
+const SCENARIO_A_WEBHOOK = "https://n8n.fatherandsun.solar/webhook/scenarioA";
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { phone, leadName, contactId } = body;
+
+    console.log("scenarioA: sending callback text for", leadName, phone);
+
+    // Fire webhook to N8N (non-blocking — respond to Ultravox immediately)
+    fetch(SCENARIO_A_WEBHOOK, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        phone,
+        leadName,
+        contactId,
+        scenario: "A",
+        reason: "advisors_busy",
+        timestamp: new Date().toISOString(),
+      }),
+    }).catch((err) => console.error("Scenario A webhook error:", err));
+
+    return NextResponse.json({
+      result: "success",
+      message:
+        "Text message is being sent to the lead now. Let them know the text is on its way and to reply 'Hi' to confirm their spot.",
+    });
+  } catch (error) {
+    console.error("scenarioA error:", error);
+    return NextResponse.json({
+      result: "error",
+      message: "Could not send the callback text. Apologize and let them know someone will call them back shortly.",
+    });
+  }
+}

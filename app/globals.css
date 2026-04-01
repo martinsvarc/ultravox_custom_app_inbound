@@ -698,6 +698,8 @@ body::after {
 
 .call-accent.transferred { background: var(--whiskey); box-shadow: 0 0 6px rgba(255,222,89,0.3); }
 .call-accent.booked { background: #4caf76; box-shadow: 0 0 6px rgba(76,175,118,0.3); }
+.call-accent.callback { background: #64b5f6; box-shadow: 0 0 6px rgba(100,181,246,0.3); }
+.call-accent.after_hours { background: #b39ddb; box-shadow: 0 0 6px rgba(179,157,219,0.3); }
 .call-accent.disqualified { background: var(--ash); }
 .call-accent.dropped { background: #e07555; box-shadow: 0 0 6px rgba(224,117,85,0.3); }
 
@@ -717,6 +719,8 @@ body::after {
 
 .outcome-word.transferred { color: var(--whiskey); }
 .outcome-word.booked { color: #4caf76; }
+.outcome-word.callback { color: #64b5f6; }
+.outcome-word.after_hours { color: #b39ddb; }
 .outcome-word.disqualified { color: var(--text-muted); }
 .outcome-word.dropped { color: #e07555; }
 
@@ -1077,6 +1081,8 @@ body::after {
 
 [data-theme="light"] .call-accent.transferred { box-shadow: 0 0 6px rgba(201,160,32,0.3); }
 [data-theme="light"] .call-accent.booked { box-shadow: 0 0 6px rgba(76,175,118,0.2); }
+[data-theme="light"] .call-accent.callback { box-shadow: 0 0 6px rgba(100,181,246,0.2); }
+[data-theme="light"] .call-accent.after_hours { box-shadow: 0 0 6px rgba(179,157,219,0.2); }
 [data-theme="light"] .call-accent.dropped { box-shadow: 0 0 6px rgba(224,117,85,0.2); }
 
 [data-theme="light"] .status-dot {

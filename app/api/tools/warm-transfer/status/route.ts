@@ -24,8 +24,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Closer didn't pick up — spin up a new Ultravox session in booking-only mode
-  console.log("warmTransfer: closer unavailable, falling back to booking");
+  // Closer didn't pick up — try next closer or fall back to Scenario A
+  console.log("warmTransfer: closer unavailable, checking for next closer or Scenario A");
 
   try {
     const sql = getDb();
@@ -48,45 +48,46 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // No more closers — fall back to a booking-only Ultravox session
-    const bookingPrompt = `${s.system_prompt || "You are a scheduling assistant for Father and Sun Solar."}
+    // No more closers — fall back to Scenario A (callback text)
+    const scenarioAPrompt = `You are Rose, the receptionist at Father and Sun Solar. You are warm and friendly.
 
-IMPORTANT: The caller was just on hold while we tried to connect them with a consultant, but no one was available. Acknowledge this warmly and immediately offer to book an appointment instead. Do NOT attempt to re-qualify them — they are already qualified. Your only job now is to book a time that works for them using the bookAppointment tool.`;
+THE CALLER WAS JUST ON HOLD while you tried to connect them with an advisor, but no one was available. Do NOT re-qualify them — they are already qualified. Your ONLY job now is to deliver the Scenario A script and send them a callback text.
+
+Say this naturally in your own words: "All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do: I'm sending you a text right now so you stay at the front of the line. Just reply 'Hi' to confirm and an advisor will call you back within 15 minutes. Sound good?"
+
+After they confirm, call the sendTextScenarioA tool. Then confirm the text is on its way, wish them a good day, and use hangUp.
+
+Use "..." to breathe between thoughts. Two sentences max per turn. Every response ends with a question — no exceptions.`;
+
+    // We need the caller's phone from the Twilio params
+    const callerPhone = params.get("From") || params.get("Called") || "";
 
     const selectedTools = [
       {
         temporaryTool: {
-          modelToolName: "bookAppointment",
-          description: "Book a solar consultation appointment. Before calling this tool you MUST have confirmed both a time AND the lead's home address. Ask for the address if you don't have it.",
-          dynamicParameters: [
-            {
-              name: "time",
-              location: "PARAMETER_LOCATION_BODY",
-              schema: {
-                type: "string",
-                description: "The appointment time, e.g. 'tomorrow 2 pm'",
-              },
-              required: true,
-            },
-            {
-              name: "address",
-              location: "PARAMETER_LOCATION_BODY",
-              schema: {
-                type: "string",
-                description: "The lead's full home address, e.g. '123 Main St, Tampa, FL 33601'",
-              },
-              required: true,
-            },
-          ],
+          modelToolName: "sendTextScenarioA",
+          description:
+            "Send a callback text to the lead. This sends an SMS asking the lead to reply 'Hi' to confirm their callback spot.",
+          dynamicParameters: [],
           staticParameters: [
             {
-              name: "calendarId",
+              name: "phone",
               location: "PARAMETER_LOCATION_BODY",
-              value: s.ghl_calendar_id || "",
+              value: callerPhone,
+            },
+            {
+              name: "leadName",
+              location: "PARAMETER_LOCATION_BODY",
+              value: "",
+            },
+            {
+              name: "contactId",
+              location: "PARAMETER_LOCATION_BODY",
+              value: "",
             },
           ],
           http: {
-            baseUrlPattern: `${APP_URL}/api/tools/book-appointment`,
+            baseUrlPattern: `${APP_URL}/api/tools/scenario-a`,
             httpMethod: "POST",
           },
         },
@@ -101,12 +102,14 @@ IMPORTANT: The caller was just on hold while we tried to connect them with a con
         "X-API-Key": apiKey,
       },
       body: JSON.stringify({
-        systemPrompt: bookingPrompt,
+        systemPrompt: scenarioAPrompt,
         model: "fixie-ai/ultravox-v0.7",
         voice: s.ultravox_voice_id || undefined,
         medium: { twilio: {} },
         firstSpeakerSettings: {
-          agent: { text: "I'm sorry, our consultant isn't available right now. Let me get you scheduled instead — what time works best for you?" },
+          agent: {
+            text: "Hey, I'm sorry about the wait. All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do...",
+          },
         },
         selectedTools,
       }),

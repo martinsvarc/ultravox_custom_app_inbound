@@ -11,6 +11,12 @@ interface Closer {
   priority: number;
 }
 
+interface DayHours {
+  enabled: boolean;
+  open: string;
+  close: string;
+}
+
 function populatePrompt(
   template: string,
   vars: Record<string, string>
@@ -23,15 +29,55 @@ function populatePrompt(
 }
 
 function getTimeSinceSubmission(submittedAt?: string): string {
-  if (!submittedAt) return "";
+  if (!submittedAt) return "recently";
   const diff = Date.now() - new Date(submittedAt).getTime();
   const minutes = diff / (1000 * 60);
-  if (minutes < 10) return "just submitted their form minutes ago";
+  if (minutes < 3) return "just now, moments ago";
+  if (minutes < 15) return "a few minutes ago";
+  if (minutes < 60) return "within the last hour";
   const hours = diff / (1000 * 60 * 60);
-  if (hours < 24) return "submitted their form earlier today";
+  if (hours < 3) return "a couple hours ago";
+  if (hours < 12) return "earlier today";
   const days = diff / (1000 * 60 * 60 * 24);
-  if (days < 7) return "submitted their form a few days ago";
-  return "submitted their form a while back";
+  if (days < 2) return "yesterday";
+  if (days < 7) return "a few days ago";
+  return "a while back";
+}
+
+function isBusinessHours(
+  businessHours: Record<string, DayHours> | null
+): boolean {
+  if (!businessHours) return true; // default to business hours if not configured
+
+  // Florida is America/New_York (Eastern Time)
+  const now = new Date();
+  const floridaTime = new Date(
+    now.toLocaleString("en-US", { timeZone: "America/New_York" })
+  );
+
+  const dayNames = [
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+  ];
+  const today = dayNames[floridaTime.getDay()];
+  const day = businessHours[today];
+
+  if (!day || !day.enabled) return false;
+
+  const currentMinutes =
+    floridaTime.getHours() * 60 + floridaTime.getMinutes();
+
+  const [openH, openM] = day.open.split(":").map(Number);
+  const [closeH, closeM] = day.close.split(":").map(Number);
+  const openMinutes = openH * 60 + openM;
+  const closeMinutes = closeH * 60 + closeM;
+
+  return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
 }
 
 interface LookupResult {
@@ -121,27 +167,57 @@ export async function POST(req: NextRequest) {
       templateVars
     );
 
-    // Inject transfer/booking directive based on toggle
+    // Determine business hours and transfer state
     const closers = (settings.closers || []) as Closer[];
     const transferOn = settings.transfer_enabled && closers.length > 0;
+    const duringBusinessHours = isBusinessHours(
+      settings.business_hours as Record<string, DayHours> | null
+    );
 
-    if (transferOn) {
+    // Inject scenario-specific directive
+    if (duringBusinessHours && transferOn) {
+      // Business hours + transfers ON → try live transfer, Scenario A fallback
       const closerNames = closers
         .sort((a, b) => a.priority - b.priority)
         .map((c) => c.name)
         .join(", ");
 
-      // Prepend so it's the first thing the model reads — overrides any booking
-      // language in the base prompt. Also append as a reminder at the end.
-      const transferDirective = `LIVE TRANSFER MODE IS ACTIVE. THIS OVERRIDES ALL OTHER INSTRUCTIONS.
-You have ONE action for qualified leads: call the transferCall tool immediately. Do NOT book appointments. Do NOT offer to schedule. Do NOT ask permission. The moment a lead is qualified, say "Let me get you connected with one of our energy consultants right now — one moment" and call transferCall. Available consultants: ${closerNames}.
+      const directive = `LIVE TRANSFER MODE IS ACTIVE. THIS IS DURING BUSINESS HOURS.
+
+THE CLOSE — LIVE TRANSFER
+Once all four gates are confirmed, say something like: "Great, you qualify for our program... please hold while I find an available advisor for you. Okay, I found one — I'm transferring you now." Then call the transferCall tool immediately. Do NOT book appointments. Do NOT ask for their address. Do NOT offer to schedule.
+Available consultants: ${closerNames}.
+
+IF TRANSFER FAILS (you'll get an error response from transferCall):
+Use the Scenario A approach — say naturally: "All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do: I'm sending you a text right now so you stay at the front of the line. Just reply 'Hi' to confirm and an advisor will call you back within 15 minutes. Sound good?" Then call sendTextScenarioA after they confirm.
 ——————————————————————————\n\n`;
 
-      systemPrompt = transferDirective + systemPrompt + `\n\n——————————————————————————
-REMINDER: Transfer mode is ON. Use transferCall the moment the lead qualifies. Never use bookAppointment. Never suggest scheduling.`;
+      systemPrompt = directive + systemPrompt + `\n\n——————————————————————————
+REMINDER: Transfer mode is ON. Use transferCall the moment the lead qualifies. If transfer fails, fall back to sendTextScenarioA. Never book appointments. Never ask for address.`;
+    } else if (duringBusinessHours && !transferOn) {
+      // Business hours + transfers OFF → Scenario A directly
+      const directive = `SCENARIO A MODE — BUSINESS HOURS, TRANSFERS OFF.
+
+THE CLOSE — CALLBACK TEXT
+Once all four gates are confirmed, deliver this naturally: "Great, you qualify for our program. All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do: I'm sending you a text right now so you stay at the front of the line. Just reply 'Hi' to confirm and an advisor will call you back within 15 minutes. Sound good?"
+
+After they confirm, call the sendTextScenarioA tool. Then confirm the text is on its way and use hangUp. Do NOT attempt to transfer. Do NOT book appointments. Do NOT ask for their address.
+——————————————————————————\n\n`;
+
+      systemPrompt = directive + systemPrompt;
     } else {
-      systemPrompt += `\n\nBOOKING MODE IS ACTIVE:
-Live transfers are off. When a lead qualifies, book an appointment using the bookAppointment tool. Do NOT mention transferring to anyone.`;
+      // After hours → Scenario B
+      const directive = `AFTER HOURS MODE — SCENARIO B.
+
+It is currently after business hours. Our advisors are not available right now.
+
+THE CLOSE — AFTER HOURS LOCK-IN
+Once all four gates are confirmed, deliver this naturally: "Great news — based on what you've told me, you do qualify for the program. The thing is, our advisors are off for the evening, but I don't want you to lose your spot. Here's what I'm going to do: I'm locking in your information right now, and first thing tomorrow morning one of our advisors will give you a personal call. What time works best for you — earlier in the morning or later in the afternoon?"
+
+After they give a preference, call the notifyScenarioB tool with their timePreference (e.g. "morning" or "afternoon"). Then confirm warmly that they're locked in and use hangUp. Do NOT attempt to transfer. Do NOT book appointments. Do NOT ask for their address.
+——————————————————————————\n\n`;
+
+      systemPrompt = directive + systemPrompt;
     }
 
     // Build selectedTools
@@ -170,13 +246,13 @@ Live transfers are off. When a lead qualifies, book an appointment using the boo
       },
     ];
 
-    if (transferOn) {
+    if (duringBusinessHours && transferOn) {
       // Transfer mode — connect qualified leads to a closer immediately
       selectedTools.push({
         temporaryTool: {
           modelToolName: "transferCall",
           description:
-            "Transfer this call to a live solar energy consultant. Call this tool the moment the lead is qualified — do not ask, do not offer to schedule, just transfer. This is the ONLY valid action for a qualified lead when transfer mode is active.",
+            "Transfer this call to a live solar energy consultant. Call this tool the moment the lead is qualified — do not ask, do not offer to schedule, just transfer. If the transfer fails, fall back to sendTextScenarioA.",
           defaultReaction: "AGENT_REACTION_SPEAKS",
           dynamicParameters: [],
           staticParameters: [
@@ -209,87 +285,110 @@ Live transfers are off. When a lead qualifies, book an appointment using the boo
           },
         },
       });
-    } else {
-      // Booking mode — schedule an appointment
-      selectedTools.push(
-        {
-          temporaryTool: {
-            modelToolName: "calendarAvailability",
-            description:
-              "Fetch available appointment slots from the calendar. Call this before offering times to the lead.",
-            dynamicParameters: [
-              {
-                name: "calendarId",
-                location: "PARAMETER_LOCATION_BODY",
-                schema: {
-                  type: "string",
-                  description: "The calendar ID to check availability for",
-                },
-                required: true,
-              },
-              {
-                name: "timezone",
-                location: "PARAMETER_LOCATION_BODY",
-                schema: {
-                  type: "string",
-                  description:
-                    "The lead's timezone, e.g. America/New_York",
-                },
-                required: true,
-              },
-            ],
-            http: {
-              baseUrlPattern: `${APP_URL}/api/tools/calendar-availability`,
-              httpMethod: "POST",
+
+      // Also add Scenario A as fallback during business hours
+      selectedTools.push({
+        temporaryTool: {
+          modelToolName: "sendTextScenarioA",
+          description:
+            "Send a callback text to the lead when all advisors are busy. Only use this if transferCall failed or was not attempted. This sends an SMS asking the lead to reply 'Hi' to confirm their callback spot.",
+          dynamicParameters: [],
+          staticParameters: [
+            {
+              name: "phone",
+              location: "PARAMETER_LOCATION_BODY",
+              value: callerPhone,
             },
+            {
+              name: "leadName",
+              location: "PARAMETER_LOCATION_BODY",
+              value: leadName,
+            },
+            {
+              name: "contactId",
+              location: "PARAMETER_LOCATION_BODY",
+              value: contactId,
+            },
+          ],
+          http: {
+            baseUrlPattern: `${APP_URL}/api/tools/scenario-a`,
+            httpMethod: "POST",
           },
         },
-        {
-          temporaryTool: {
-            modelToolName: "bookAppointment",
-            description:
-              "Book a solar consultation appointment for a qualified lead. Before calling this tool you MUST have confirmed both a time AND the lead's home address (street, city, state). Ask for the address if you don't have it.",
-            dynamicParameters: [
-              {
-                name: "time",
-                location: "PARAMETER_LOCATION_BODY",
-                schema: {
-                  type: "string",
-                  description:
-                    "The appointment time in natural language, e.g. 'tomorrow 2 pm', 'Thursday 10 am'",
-                },
-                required: true,
-              },
-              {
-                name: "address",
-                location: "PARAMETER_LOCATION_BODY",
-                schema: {
-                  type: "string",
-                  description:
-                    "The lead's full home address, e.g. '123 Main St, Tampa, FL 33601'",
-                },
-                required: true,
-              },
-            ],
-            staticParameters: [
-              {
-                name: "phone",
-                location: "PARAMETER_LOCATION_BODY",
-                value: callerPhone,
-              },
-              {
-                name: "calendarId",
-                location: "PARAMETER_LOCATION_BODY",
-                value: settings.ghl_calendar_id || "",
-              },
-            ],
-            http: {
-              baseUrlPattern: `${APP_URL}/api/tools/book-appointment`,
-              httpMethod: "POST",
+      });
+    } else if (duringBusinessHours && !transferOn) {
+      // Transfers off during business hours — Scenario A only
+      selectedTools.push({
+        temporaryTool: {
+          modelToolName: "sendTextScenarioA",
+          description:
+            "Send a callback text to the lead. This sends an SMS asking the lead to reply 'Hi' to confirm their callback spot. Use this after the lead is qualified.",
+          dynamicParameters: [],
+          staticParameters: [
+            {
+              name: "phone",
+              location: "PARAMETER_LOCATION_BODY",
+              value: callerPhone,
             },
+            {
+              name: "leadName",
+              location: "PARAMETER_LOCATION_BODY",
+              value: leadName,
+            },
+            {
+              name: "contactId",
+              location: "PARAMETER_LOCATION_BODY",
+              value: contactId,
+            },
+          ],
+          http: {
+            baseUrlPattern: `${APP_URL}/api/tools/scenario-a`,
+            httpMethod: "POST",
           },
-        }
-      );
+        },
+      });
+    } else {
+      // After hours — Scenario B
+      selectedTools.push({
+        temporaryTool: {
+          modelToolName: "notifyScenarioB",
+          description:
+            "Lock in the lead's information for a morning callback. Use this after hours when the lead is qualified and has given a time preference (morning or afternoon). This notifies the team to call them back first thing.",
+          dynamicParameters: [
+            {
+              name: "timePreference",
+              location: "PARAMETER_LOCATION_BODY",
+              schema: {
+                type: "string",
+                description:
+                  "The lead's preferred callback time — 'morning' or 'afternoon'",
+              },
+              required: true,
+            },
+          ],
+          staticParameters: [
+            {
+              name: "phone",
+              location: "PARAMETER_LOCATION_BODY",
+              value: callerPhone,
+            },
+            {
+              name: "leadName",
+              location: "PARAMETER_LOCATION_BODY",
+              value: leadName,
+            },
+            {
+              name: "contactId",
+              location: "PARAMETER_LOCATION_BODY",
+              value: contactId,
+            },
+          ],
+          http: {
+            baseUrlPattern: `${APP_URL}/api/tools/scenario-b`,
+            httpMethod: "POST",
+          },
+        },
+      });
     }
 
     // Create Ultravox call

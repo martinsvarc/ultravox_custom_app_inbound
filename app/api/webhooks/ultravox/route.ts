@@ -71,6 +71,22 @@ function detectOutcome(
     return { outcome: "booked", outcomeSub: sub };
   }
 
+  if (allToolNames.includes("sendTextScenarioA")) {
+    return { outcome: "callback", outcomeSub: "Text sent — awaiting reply" };
+  }
+
+  if (allToolNames.includes("notifyScenarioB")) {
+    const scenarioBResult = messages.find((m) => m.toolName === "notifyScenarioB");
+    let sub = "Morning callback";
+    if (scenarioBResult?.text) {
+      try {
+        const r = JSON.parse(scenarioBResult.text);
+        if (r.timePreference) sub = `${r.timePreference} callback`;
+      } catch { /* use default */ }
+    }
+    return { outcome: "after_hours", outcomeSub: sub };
+  }
+
   // Fallback: use the short summary text
   const summary = shortSummary.toLowerCase();
 
@@ -90,6 +106,24 @@ function detectOutcome(
     summary.includes("consultation")
   ) {
     return { outcome: "booked", outcomeSub: "" };
+  }
+
+  if (
+    summary.includes("callback") ||
+    summary.includes("text sent") ||
+    summary.includes("reply hi") ||
+    summary.includes("front of the line")
+  ) {
+    return { outcome: "callback", outcomeSub: "Text sent" };
+  }
+
+  if (
+    summary.includes("after hours") ||
+    summary.includes("tomorrow morning") ||
+    summary.includes("locked in") ||
+    summary.includes("advisors are off")
+  ) {
+    return { outcome: "after_hours", outcomeSub: "Morning callback" };
   }
 
   // Check agent transcript for disqualification

@@ -8,6 +8,12 @@ interface Closer {
   priority: number;
 }
 
+interface DayHours {
+  enabled: boolean;
+  open: string;
+  close: string;
+}
+
 interface Settings {
   system_prompt: string;
   opener: string;
@@ -21,6 +27,7 @@ interface Settings {
   ultravox_agent_id: string;
   ultravox_voice_id: string;
   ghl_calendar_id: string;
+  business_hours: Record<string, DayHours>;
 }
 
 function showToast(msg: string) {
@@ -47,6 +54,9 @@ export function SettingsClient({
     initialSettings.opener_speaks_first
   );
   const [prompt, setPrompt] = useState(initialSettings.system_prompt);
+  const [businessHours, setBusinessHours] = useState<Record<string, DayHours>>(
+    initialSettings.business_hours
+  );
   const [saving, setSaving] = useState(false);
 
   // Credentials
@@ -99,6 +109,7 @@ export function SettingsClient({
         opener_speaks_first: openerSpeaksFirst,
         transfer_enabled: transferEnabled,
         closers,
+        business_hours: businessHours,
         twilio_phone: twilioPhone,
         ultravox_agent_id: ultravoxAgentId,
         ultravox_voice_id: ultravoxVoiceId,
@@ -169,6 +180,127 @@ export function SettingsClient({
           {transferEnabled
             ? "● Live transfers active"
             : "○ Booking only — transfers disabled"}
+        </div>
+      </div>
+
+      {/* Business Hours */}
+      <div className="card">
+        <div className="card-header">
+          <div className="card-title">Business Hours</div>
+        </div>
+        <p
+          style={{
+            fontSize: "0.78rem",
+            color: "var(--text-secondary)",
+            fontWeight: 300,
+            marginBottom: "20px",
+            lineHeight: 1.6,
+          }}
+        >
+          During these hours, Rose will try to transfer qualified leads live. Outside
+          these hours, she'll lock in their info for a morning callback (Scenario B).
+        </p>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          {[
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+          ].map((day) => {
+            const d = businessHours[day] || {
+              enabled: false,
+              open: "09:00",
+              close: "18:00",
+            };
+            return (
+              <div
+                key={day}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  opacity: d.enabled ? 1 : 0.4,
+                }}
+              >
+                <label
+                  className="toggle-switch"
+                  style={{ transform: "scale(0.75)" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={d.enabled}
+                    onChange={(e) =>
+                      setBusinessHours({
+                        ...businessHours,
+                        [day]: { ...d, enabled: e.target.checked },
+                      })
+                    }
+                  />
+                  <span className="toggle-track"></span>
+                </label>
+                <span
+                  style={{
+                    width: "90px",
+                    fontSize: "0.82rem",
+                    textTransform: "capitalize",
+                    fontWeight: 500,
+                  }}
+                >
+                  {day}
+                </span>
+                <input
+                  type="time"
+                  value={d.open}
+                  disabled={!d.enabled}
+                  onChange={(e) =>
+                    setBusinessHours({
+                      ...businessHours,
+                      [day]: { ...d, open: e.target.value },
+                    })
+                  }
+                  style={{
+                    background: "var(--bg-input, #1a1a1a)",
+                    border: "1px solid var(--border, #2a2a2a)",
+                    borderRadius: "6px",
+                    color: "var(--text-primary)",
+                    padding: "6px 8px",
+                    fontSize: "0.8rem",
+                  }}
+                />
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    color: "var(--text-muted)",
+                  }}
+                >
+                  to
+                </span>
+                <input
+                  type="time"
+                  value={d.close}
+                  disabled={!d.enabled}
+                  onChange={(e) =>
+                    setBusinessHours({
+                      ...businessHours,
+                      [day]: { ...d, close: e.target.value },
+                    })
+                  }
+                  style={{
+                    background: "var(--bg-input, #1a1a1a)",
+                    border: "1px solid var(--border, #2a2a2a)",
+                    borderRadius: "6px",
+                    color: "var(--text-primary)",
+                    padding: "6px 8px",
+                    fontSize: "0.8rem",
+                  }}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
 

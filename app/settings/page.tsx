@@ -17,6 +17,7 @@ interface SettingsRow {
   ultravox_agent_id: string;
   ultravox_voice_id: string;
   ghl_calendar_id: string;
+  business_hours: Record<string, { enabled: boolean; open: string; close: string }>;
   updated_at: string;
 }
 
@@ -64,6 +65,15 @@ export default async function SettingsPage() {
         ultravox_agent_id: settings.ultravox_agent_id || "",
         ultravox_voice_id: settings.ultravox_voice_id || "",
         ghl_calendar_id: settings.ghl_calendar_id || "",
+        business_hours: settings.business_hours || {
+          monday: { enabled: true, open: "09:00", close: "18:00" },
+          tuesday: { enabled: true, open: "09:00", close: "18:00" },
+          wednesday: { enabled: true, open: "09:00", close: "18:00" },
+          thursday: { enabled: true, open: "09:00", close: "18:00" },
+          friday: { enabled: true, open: "09:00", close: "18:00" },
+          saturday: { enabled: true, open: "09:00", close: "14:00" },
+          sunday: { enabled: false, open: "", close: "" },
+        },
       }}
     />
   );
