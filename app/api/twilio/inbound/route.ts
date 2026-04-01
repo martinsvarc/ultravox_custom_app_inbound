@@ -49,33 +49,34 @@ function isBusinessHours(
 ): boolean {
   if (!businessHours) return true; // default to business hours if not configured
 
-  // Florida is America/New_York (Eastern Time)
+  // Use Intl.DateTimeFormat to reliably get Eastern Time components
+  // This avoids the unreliable toLocaleString → new Date() re-parse pattern
   const now = new Date();
-  const floridaTime = new Date(
-    now.toLocaleString("en-US", { timeZone: "America/New_York" })
-  );
+  const fmt = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "long",
+    hour: "numeric",
+    minute: "numeric",
+    hour12: false,
+  });
+  const parts = fmt.formatToParts(now);
+  const weekday = parts.find((p) => p.type === "weekday")!.value.toLowerCase();
+  const hour = parseInt(parts.find((p) => p.type === "hour")!.value, 10);
+  const minute = parseInt(parts.find((p) => p.type === "minute")!.value, 10);
 
-  const dayNames = [
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-  ];
-  const today = dayNames[floridaTime.getDay()];
-  const day = businessHours[today];
-
+  const day = businessHours[weekday];
   if (!day || !day.enabled) return false;
 
-  const currentMinutes =
-    floridaTime.getHours() * 60 + floridaTime.getMinutes();
-
+  const currentMinutes = hour * 60 + minute;
   const [openH, openM] = day.open.split(":").map(Number);
   const [closeH, closeM] = day.close.split(":").map(Number);
   const openMinutes = openH * 60 + openM;
   const closeMinutes = closeH * 60 + closeM;
+
+  console.log(
+    `Business hours check: ${weekday} ${hour}:${minute.toString().padStart(2, "0")} ET — ` +
+    `window ${day.open}-${day.close} — ${currentMinutes >= openMinutes && currentMinutes < closeMinutes ? "OPEN" : "CLOSED"}`
+  );
 
   return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
 }

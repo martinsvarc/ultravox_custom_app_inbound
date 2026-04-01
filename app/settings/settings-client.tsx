@@ -319,6 +319,16 @@ export function SettingsClient({
         <div className="card">
           <div className="card-header">
             <div className="card-title">Business Hours</div>
+            <span
+              style={{
+                fontSize: "0.7rem",
+                color: "var(--text-muted)",
+                fontWeight: 400,
+                letterSpacing: "0.04em",
+              }}
+            >
+              Eastern Time (EST/EDT)
+            </span>
           </div>
           <p
             style={{
@@ -329,12 +339,11 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            During these hours, Rose tries to transfer or sends a callback text
-            (Scenario A). Outside these hours, she locks in their info for a
-            morning callback (Scenario B).
+            During these hours, Rose tries to transfer or sends a callback text.
+            Outside these hours, she locks in their info for a morning callback.
           </p>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             {[
               "monday",
               "tuesday",
@@ -349,19 +358,21 @@ export function SettingsClient({
                 open: "09:00",
                 close: "18:00",
               };
+              const shortDay = day.slice(0, 3).charAt(0).toUpperCase() + day.slice(1, 3);
               return (
                 <div
                   key={day}
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: "12px",
-                    opacity: d.enabled ? 1 : 0.4,
+                    gap: "10px",
+                    opacity: d.enabled ? 1 : 0.35,
+                    transition: "opacity 0.15s",
                   }}
                 >
                   <label
                     className="toggle-switch"
-                    style={{ transform: "scale(0.75)" }}
+                    style={{ transform: "scale(0.7)", flexShrink: 0 }}
                   >
                     <input
                       type="checkbox"
@@ -377,13 +388,13 @@ export function SettingsClient({
                   </label>
                   <span
                     style={{
-                      width: "90px",
-                      fontSize: "0.82rem",
-                      textTransform: "capitalize",
+                      width: "36px",
+                      fontSize: "0.78rem",
                       fontWeight: 500,
+                      flexShrink: 0,
                     }}
                   >
-                    {day}
+                    {shortDay}
                   </span>
                   <input
                     type="time"
@@ -397,18 +408,20 @@ export function SettingsClient({
                     }
                     className="cred-input"
                     style={{
-                      padding: "6px 10px",
-                      fontSize: "0.8rem",
+                      width: "110px",
+                      padding: "5px 8px",
+                      fontSize: "0.78rem",
                       colorScheme: "dark",
+                      flexShrink: 0,
                     }}
                   />
                   <span
                     style={{
-                      fontSize: "0.75rem",
+                      fontSize: "0.7rem",
                       color: "var(--text-muted)",
                     }}
                   >
-                    to
+                    –
                   </span>
                   <input
                     type="time"
@@ -422,9 +435,11 @@ export function SettingsClient({
                     }
                     className="cred-input"
                     style={{
-                      padding: "6px 10px",
-                      fontSize: "0.8rem",
+                      width: "110px",
+                      padding: "5px 8px",
+                      fontSize: "0.78rem",
                       colorScheme: "dark",
+                      flexShrink: 0,
                     }}
                   />
                 </div>
