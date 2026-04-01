@@ -286,10 +286,10 @@ export function SettingsClient({
           </div>
           <div className="toggle-row">
             <div className="toggle-label">
-              <strong>Enable live transfers to closer</strong>
+              <strong>Transfer qualified leads live</strong>
               <span>
-                When on, qualified leads are transferred immediately. When off,
-                Rose sends a callback text instead (Scenario A).
+                When on, Rose connects qualified leads directly to an advisor.
+                When off, she sends a callback text instead.
               </span>
             </div>
             <label className="toggle-switch">
