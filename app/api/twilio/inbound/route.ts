@@ -196,10 +196,12 @@ ${closerNames ? `Available consultants: ${closerNames}.` : ""}
 
 IF TRANSFER FAILS (you'll get an error response from transferCall):
 Use the Scenario A approach — deliver this naturally in your own words: "${scenarioAScript}" Then call sendTextScenarioA after they confirm.
+
+ENDING CALLS: Never hang up abruptly. After any scenario completes, always ask "Is there anything else before I let you go?" and wait for their response. Only use hangUp after they say goodbye or confirm they're good.
 ——————————————————————————\n\n`;
 
       systemPrompt = directive + systemPrompt + `\n\n——————————————————————————
-REMINDER: Use transferCall the moment the lead qualifies. If transfer fails, fall back to sendTextScenarioA.`;
+REMINDER: Use transferCall the moment the lead qualifies. If transfer fails, fall back to sendTextScenarioA. Never hang up without saying goodbye and giving them a chance to respond.`;
     } else {
       // After hours → Scenario B
       const directive = `AFTER HOURS MODE — SCENARIO B.
@@ -209,7 +211,9 @@ It is currently after business hours. Our advisors are not available right now.
 THE CLOSE — AFTER HOURS LOCK-IN
 Once all four gates are confirmed, deliver this naturally in your own words: "${scenarioBScript}"
 
-After they give a preference, call the notifyScenarioB tool with their timePreference (e.g. "morning" or "afternoon"). Then confirm warmly that they're locked in and use hangUp. Do NOT attempt to transfer. Do NOT ask for their address.
+After they give a preference, call the notifyScenarioB tool with their timePreference (e.g. "morning" or "afternoon"). Then confirm warmly that they're locked in.
+
+ENDING CALLS: Never hang up abruptly. Always ask "Is there anything else before I let you go?" and wait for their response. Only use hangUp after they say goodbye or confirm they're good. Do NOT attempt to transfer. Do NOT ask for their address.
 ——————————————————————————\n\n`;
 
       systemPrompt = directive + systemPrompt;

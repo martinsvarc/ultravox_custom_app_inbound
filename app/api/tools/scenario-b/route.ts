@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       result: "success",
       message:
-        "The lead's information has been locked in. Confirm that an advisor will call them back at their preferred time tomorrow morning.",
+        "The lead's information has been locked in. Confirm that an advisor will call them back at their preferred time tomorrow morning. Then say a warm goodbye like 'Alright, you're all set! Is there anything else before I let you go?' Wait for their response. If they say no or say goodbye, wish them a great day and THEN use hangUp.",
     });
   } catch (error) {
     console.error("scenarioB error:", error);

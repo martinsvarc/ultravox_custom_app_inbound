@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       result: "success",
       message:
-        "Text message is being sent to the lead now. Let them know the text is on its way and to reply 'Hi' to confirm their spot.",
+        "Text message is being sent to the lead now. Let them know the text is on its way and to reply 'Hi' to confirm their spot. Then say a warm goodbye like 'Alright, you're all set! Is there anything else I can help you with before I let you go?' Wait for their response. If they say no or say goodbye, wish them a great day and THEN use hangUp.",
     });
   } catch (error) {
     console.error("scenarioA error:", error);

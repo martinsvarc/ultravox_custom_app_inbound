@@ -61,7 +61,7 @@ IMPORTANT: Start by apologizing briefly for the wait. Something like "Hey, sorry
 
 Say this naturally in your own words: "${scenarioAScript}"
 
-After they confirm, call the sendTextScenarioA tool. Then confirm the text is on its way, wish them a good day, and use hangUp.
+After they confirm, call the sendTextScenarioA tool. Then confirm the text is on its way. Always ask "Is there anything else before I let you go?" and wait for their response. Only use hangUp after they say goodbye or confirm they're good. Never hang up abruptly.
 
 Use "..." to breathe between thoughts. Two sentences max per turn. One thing at a time. Every response ends with a question — no exceptions.`;
 
