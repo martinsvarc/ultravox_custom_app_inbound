@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Sidebar } from "./sidebar";
-import { I18nProvider } from "@/lib/i18n";
+import { ClientLayout } from "./client-layout";
 
 export const metadata: Metadata = {
   title: "Voice AI — Father & Sun Solar",
@@ -21,17 +20,8 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body>
-        <I18nProvider>
-          <div className="layout">
-            <Sidebar />
-            <main className="main">{children}</main>
-          </div>
-          <div className="toast" id="toast">
-            <div className="toast-dot"></div>
-            <span id="toast-msg">Settings saved</span>
-          </div>
-        </I18nProvider>
+      <body suppressHydrationWarning>
+        <ClientLayout>{children}</ClientLayout>
       </body>
     </html>
   );
