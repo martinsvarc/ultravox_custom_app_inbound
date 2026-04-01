@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useCallback } from "react";
+import { useI18n } from "@/lib/i18n";
 
 interface Call {
   id: number;
@@ -200,6 +201,7 @@ function RecPlayer({ url, duration }: { url: string; duration: number }) {
 }
 
 export function CallLog({ calls }: { calls: Call[] }) {
+  const { t } = useI18n();
   const [currentRange, setCurrentRange] = useState("7d");
   const [currentFilter, setCurrentFilter] = useState("all");
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -247,10 +249,10 @@ export function CallLog({ calls }: { calls: Call[] }) {
   }, [allInRange]);
 
   const rangeLabels: Record<string, string> = {
-    today: "Today",
+    today: t.today,
     "7d": "7 days",
     "30d": "30 days",
-    custom: "Custom",
+    custom: t.custom,
   };
 
   function handleRangeChange(range: string) {
@@ -324,8 +326,8 @@ export function CallLog({ calls }: { calls: Call[] }) {
   return (
     <div>
       <div className="page-header">
-        <div className="page-tag">Inbound Voice</div>
-        <h2>Call Log</h2>
+        <div className="page-tag">{t.inboundVoice}</div>
+        <h2>{t.callLogTitle}</h2>
       </div>
 
       {/* Toolbar */}
@@ -341,9 +343,15 @@ export function CallLog({ calls }: { calls: Call[] }) {
                   setExpandedId(null);
                 }}
               >
-                {f === "after_hours"
-                  ? "After Hours"
-                  : f[0].toUpperCase() + f.slice(1)}
+                {({
+                  all: t.all,
+                  transferred: t.transferred,
+                  booked: t.booked,
+                  callback: t.callback,
+                  after_hours: t.afterHours,
+                  disqualified: t.disqualified,
+                  dropped: t.dropped,
+                }[f] || f)}
               </button>
             )
           )}
@@ -355,7 +363,7 @@ export function CallLog({ calls }: { calls: Call[] }) {
               className={`pill ${currentRange === r ? "active" : ""}`}
               onClick={() => handleRangeChange(r)}
             >
-              {r === "today" ? "Today" : r}
+              {r === "today" ? t.today : r}
             </button>
           ))}
           <div style={{ position: "relative", display: "inline-flex" }}>
@@ -436,10 +444,10 @@ export function CallLog({ calls }: { calls: Call[] }) {
                 </div>
                 <div className="cal-hint">
                   {!calStart
-                    ? "Click a start date"
+                    ? t.clickStartDate
                     : !calEnd
-                      ? "Now click an end date"
-                      : "Range selected"}
+                      ? t.clickEndDate
+                      : t.rangeSelected}
                 </div>
               </div>
             )}
@@ -452,38 +460,38 @@ export function CallLog({ calls }: { calls: Call[] }) {
         <div className="stat-item">
           <div className="stat-value">{stats.total}</div>
           <div className="stat-label">
-            Total · {rangeLabels[currentRange] || "Today"}
+            {t.total} · {rangeLabels[currentRange] || t.today}
           </div>
         </div>
         <div className="stats-divider"></div>
         <div className="stat-item">
           <div className="stat-value gold">{stats.transferred}</div>
-          <div className="stat-label">Transferred</div>
+          <div className="stat-label">{t.transferred}</div>
         </div>
         <div className="stats-divider"></div>
         <div className="stat-item">
           <div className="stat-value green">{stats.booked}</div>
-          <div className="stat-label">Booked</div>
+          <div className="stat-label">{t.booked}</div>
         </div>
         <div className="stats-divider"></div>
         <div className="stat-item">
           <div className="stat-value" style={{ color: "#64b5f6" }}>{stats.callback}</div>
-          <div className="stat-label">Callback</div>
+          <div className="stat-label">{t.callback}</div>
         </div>
         <div className="stats-divider"></div>
         <div className="stat-item">
           <div className="stat-value" style={{ color: "#b39ddb" }}>{stats.after_hours}</div>
-          <div className="stat-label">After Hours</div>
+          <div className="stat-label">{t.afterHours}</div>
         </div>
         <div className="stats-divider"></div>
         <div className="stat-item">
           <div className="stat-value">{stats.disqualified}</div>
-          <div className="stat-label">Disqualified</div>
+          <div className="stat-label">{t.disqualified}</div>
         </div>
         <div className="stats-divider"></div>
         <div className="stat-item">
           <div className="stat-value">{stats.dropped}</div>
-          <div className="stat-label">Dropped</div>
+          <div className="stat-label">{t.dropped}</div>
         </div>
       </div>
 
@@ -491,7 +499,7 @@ export function CallLog({ calls }: { calls: Call[] }) {
       <div className="calls-list">
         {visible.length === 0 ? (
           <div className="empty-state">
-            <p>No calls match this filter</p>
+            <p>{t.noCallsMatch}</p>
           </div>
         ) : (
           visible.map((c) => {
@@ -553,20 +561,20 @@ export function CallLog({ calls }: { calls: Call[] }) {
                 <div className={`call-detail ${isExp ? "show" : ""}`}>
                   <div className="detail-cols">
                     <div>
-                      <div className="detail-label">Call Summary</div>
+                      <div className="detail-label">{t.callSummary}</div>
                       <div className="summary-text">
-                        {c.short_summary || "No summary available"}
+                        {c.short_summary || t.noSummary}
                       </div>
                     </div>
                     <div>
-                      <div className="detail-label">Recording</div>
+                      <div className="detail-label">{t.recording}</div>
                       {c.recording_url ? (
                         <RecPlayer
                           url={c.recording_url}
                           duration={c.duration_seconds}
                         />
                       ) : (
-                        <div className="no-rec">No recording available</div>
+                        <div className="no-rec">{t.noRecording}</div>
                       )}
                       {c.ghl_contact_url && (
                         <div className="detail-actions">
@@ -577,7 +585,7 @@ export function CallLog({ calls }: { calls: Call[] }) {
                             target="_blank"
                             rel="noopener noreferrer"
                           >
-                            Open in GHL ↗
+                            {t.openInGhl} ↗
                           </a>
                         </div>
                       )}

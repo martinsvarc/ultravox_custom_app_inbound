@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { useI18n } from "@/lib/i18n";
 
 interface Message {
   role: "user" | "assistant";
@@ -12,13 +13,13 @@ function copyToClipboard(text: string) {
   const t = document.getElementById("toast");
   const m = document.getElementById("toast-msg");
   if (t && m) {
-    m.textContent = "Copied to clipboard";
+    m.textContent = text ? "Copied" : "Copied";
     t.classList.add("show");
     setTimeout(() => t.classList.remove("show"), 2000);
   }
 }
 
-function MessageContent({ content }: { content: string }) {
+function MessageContent({ content, labels }: { content: string; labels: { scriptReady: string; copy: string } }) {
   // Parse content to find code blocks and render them with copy buttons
   const parts = content.split(/(```[\s\S]*?```)/g);
 
@@ -63,7 +64,7 @@ function MessageContent({ content }: { content: string }) {
                     letterSpacing: "0.08em",
                   }}
                 >
-                  Script — ready to paste
+                  {labels.scriptReady}
                 </span>
                 <button
                   onClick={() => copyToClipboard(code)}
@@ -78,7 +79,7 @@ function MessageContent({ content }: { content: string }) {
                     cursor: "pointer",
                   }}
                 >
-                  Copy
+                  {labels.copy}
                 </button>
               </div>
               <pre
@@ -126,16 +127,9 @@ function MessageContent({ content }: { content: string }) {
   );
 }
 
-const SUGGESTIONS = [
-  "Rewrite the opener to sound more casual and warm",
-  "Make the qualification flow feel less like an interrogation",
-  "Add an objection for when they say they already have solar panels",
-  "Rewrite Scenario A so it doesn't sound like a monologue",
-  "Show me the current script and tell me what could be better",
-  "Make Rose more confident when closing qualified leads",
-];
-
 export default function ConfigurationPage() {
+  const { t } = useI18n();
+  const SUGGESTIONS = [t.sug1, t.sug2, t.sug3, t.sug4, t.sug5, t.sug6];
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -261,7 +255,7 @@ export default function ConfigurationPage() {
     >
       {/* Header */}
       <div style={{ flexShrink: 0, padding: "28px 0 0" }}>
-        <div className="page-tag">AI-Powered</div>
+        <div className="page-tag">{t.aiPowered}</div>
         <h2
           style={{
             fontFamily: "var(--serif)",
@@ -270,7 +264,7 @@ export default function ConfigurationPage() {
             margin: "8px 0 4px",
           }}
         >
-          Script Editor
+          {t.scriptEditorTitle}
         </h2>
         <p
           style={{
@@ -279,8 +273,7 @@ export default function ConfigurationPage() {
             margin: 0,
           }}
         >
-          Tell me what you want to change. I'll give you the exact text to paste
-          into Settings.
+          {t.scriptEditorDesc}
         </p>
       </div>
 
@@ -319,7 +312,7 @@ export default function ConfigurationPage() {
                   marginBottom: "8px",
                 }}
               >
-                What do you want to change?
+                {t.whatToChange}
               </div>
               <div
                 style={{
@@ -328,8 +321,7 @@ export default function ConfigurationPage() {
                   lineHeight: 1.6,
                 }}
               >
-                I know Rose's current scripts, variables, tools, and voice AI
-                best practices. Just tell me what you need.
+                {t.scriptEditorContext}
               </div>
             </div>
 
@@ -416,7 +408,7 @@ export default function ConfigurationPage() {
                   }}
                 >
                   {msg.role === "assistant" ? (
-                    <MessageContent content={msg.content} />
+                    <MessageContent content={msg.content} labels={{ scriptReady: t.scriptReadyToPaste, copy: t.copy }} />
                   ) : (
                     <span style={{ whiteSpace: "pre-wrap" }}>
                       {msg.content}
@@ -469,7 +461,7 @@ export default function ConfigurationPage() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Tell me what to change..."
+            placeholder={t.tellMeWhatToChange}
             disabled={streaming}
             rows={1}
             style={{
@@ -505,7 +497,7 @@ export default function ConfigurationPage() {
               transition: "background 0.15s, color 0.15s",
             }}
           >
-            {streaming ? "Writing..." : "Send"}
+            {streaming ? t.writing : t.send}
           </button>
         </div>
         <div
@@ -523,7 +515,7 @@ export default function ConfigurationPage() {
               color: "var(--text-muted)",
             }}
           >
-            Shift+Enter for new line
+            {t.shiftEnter}
           </span>
           {messages.length > 0 && (
             <button
@@ -537,7 +529,7 @@ export default function ConfigurationPage() {
                 padding: "2px 6px",
               }}
             >
-              Clear chat
+              {t.clearChat}
             </button>
           )}
         </div>

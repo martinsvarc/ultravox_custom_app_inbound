@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect, ReactNode } from "react";
+import { useI18n } from "@/lib/i18n";
 
 interface Closer {
   name: string;
@@ -118,6 +119,7 @@ export function SettingsClient({
 }: {
   initialSettings: Settings;
 }) {
+  const { t } = useI18n();
   const [transferEnabled, setTransferEnabled] = useState(
     initialSettings.transfer_enabled
   );
@@ -227,9 +229,9 @@ export function SettingsClient({
       });
 
       if (!res.ok) throw new Error("Failed to save");
-      showToast("Saved — live on next call");
+      showToast(t.savedLive);
     } catch {
-      showToast("Error saving settings");
+      showToast(t.errorSaving);
     } finally {
       setSaving(false);
     }
@@ -256,33 +258,33 @@ export function SettingsClient({
 
   const autoSaveLabel = (
     <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
-      {saving ? "Saving..." : "Auto-saves"}
+      {saving ? t.saving : t.autoSaves}
     </span>
   );
 
   return (
     <div>
       <div className="page-header">
-        <div className="page-tag">Configuration</div>
-        <h2>Settings</h2>
+        <div className="page-tag">{t.configuration}</div>
+        <h2>{t.settingsTitle}</h2>
         <p>
-          Changes auto-save and go live on the next inbound call.{" "}
+          {t.settingsDesc}{" "}
           {saving && (
-            <span style={{ color: "var(--whiskey)" }}>Saving...</span>
+            <span style={{ color: "var(--whiskey)" }}>{t.saving}</span>
           )}
         </p>
       </div>
 
       {/* ─────────────── SECTION 1: CALL ROUTING ─────────────── */}
       <Section
-        title="Call Routing"
-        subtitle="How qualified leads get connected — transfers, hours, and closers"
+        title={t.callRouting}
+        subtitle={t.callRoutingDesc}
         defaultOpen={true}
       >
         {/* Business Hours */}
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Business Hours</div>
+            <div className="card-title">{t.businessHours}</div>
             <span
               style={{
                 fontSize: "0.7rem",
@@ -291,7 +293,7 @@ export function SettingsClient({
                 letterSpacing: "0.04em",
               }}
             >
-              Eastern Time (EST/EDT)
+              {t.easternTime}
             </span>
           </div>
           <p
@@ -303,8 +305,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            During these hours, Rose tries to transfer or sends a callback text.
-            Outside these hours, she locks in their info for a morning callback.
+            {t.businessHoursDesc}
           </p>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -322,7 +323,8 @@ export function SettingsClient({
                 open: "09:00",
                 close: "18:00",
               };
-              const shortDay = day.slice(0, 3).charAt(0).toUpperCase() + day.slice(1, 3);
+              const dayKey = day.slice(0, 3) as "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+              const shortDay = t[dayKey];
               return (
                 <div
                   key={day}
@@ -415,7 +417,7 @@ export function SettingsClient({
         {/* Closer Numbers */}
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Closer Numbers</div>
+            <div className="card-title">{t.closerNumbers}</div>
           </div>
           <p
             style={{
@@ -426,8 +428,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            Priority order. AI tries #1 first — no answer within 15s moves to
-            #2, and so on.
+            {t.closerNumbersDesc}
           </p>
 
           <div className="closer-list">
@@ -450,7 +451,7 @@ export function SettingsClient({
                   className="btn btn-danger"
                   onClick={() => removeCloser(i)}
                 >
-                  Remove
+                  {t.remove}
                 </button>
               </div>
             ))}
@@ -458,7 +459,7 @@ export function SettingsClient({
 
           <div className="add-row">
             <button className="btn btn-ghost" onClick={addCloser}>
-              + Add closer
+              {t.addCloser}
             </button>
           </div>
         </div>
@@ -466,14 +467,14 @@ export function SettingsClient({
 
       {/* ─────────────── SECTION 2: AI SCRIPTS ─────────────── */}
       <Section
-        title="AI Scripts"
-        subtitle="What Rose says — the main prompt, opener, and scenario-specific scripts"
+        title={t.aiScripts}
+        subtitle={t.aiScriptsDesc}
         defaultOpen={true}
       >
         {/* Opener */}
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Opener</div>
+            <div className="card-title">{t.opener}</div>
           </div>
           <p
             style={{
@@ -484,7 +485,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            The first thing Rose says when she picks up.
+            {t.openerDesc}
           </p>
           <input
             type="text"
@@ -496,11 +497,8 @@ export function SettingsClient({
           />
           <div className="toggle-row" style={{ marginTop: "20px" }}>
             <div className="toggle-label">
-              <strong>AI speaks first</strong>
-              <span>
-                When on, Rose says the opener immediately. When off, she waits
-                for the caller to speak first.
-              </span>
+              <strong>{t.aiSpeaksFirst}</strong>
+              <span>{t.aiSpeaksFirstDesc}</span>
             </div>
             <label className="toggle-switch">
               <input
@@ -516,7 +514,7 @@ export function SettingsClient({
         {/* AI System Prompt */}
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Main Script</div>
+            <div className="card-title">{t.mainScript}</div>
           </div>
           <p
             style={{
@@ -527,8 +525,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            The core instructions Rose follows on every call — qualification,
-            objections, tone, compliance.
+            {t.mainScriptDesc}
           </p>
           <textarea
             className="prompt-textarea"
@@ -537,7 +534,7 @@ export function SettingsClient({
           />
           <div className="textarea-footer">
             <span className="char-count">
-              {prompt.length.toLocaleString()} characters
+              {prompt.length.toLocaleString()} {t.characters}
             </span>
             {autoSaveLabel}
           </div>
@@ -546,7 +543,7 @@ export function SettingsClient({
         {/* Scenario A Script */}
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Scenario A — Advisors Busy</div>
+            <div className="card-title">{t.scenarioATitle}</div>
           </div>
           <p
             style={{
@@ -557,8 +554,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            What Rose says when all advisors are busy during business hours.
-            She delivers this then sends a callback text.
+            {t.scenarioADesc}
           </p>
           <textarea
             className="prompt-textarea"
@@ -568,7 +564,7 @@ export function SettingsClient({
           />
           <div className="textarea-footer">
             <span className="char-count">
-              {scenarioAScript.length.toLocaleString()} characters
+              {scenarioAScript.length.toLocaleString()} {t.characters}
             </span>
             {autoSaveLabel}
           </div>
@@ -577,7 +573,7 @@ export function SettingsClient({
         {/* Scenario B Script */}
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Scenario B — After Hours</div>
+            <div className="card-title">{t.scenarioBTitle}</div>
           </div>
           <p
             style={{
@@ -588,8 +584,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            What Rose says when a qualified lead calls outside business hours.
-            She locks in their info and asks morning or afternoon.
+            {t.scenarioBDesc}
           </p>
           <textarea
             className="prompt-textarea"
@@ -599,7 +594,7 @@ export function SettingsClient({
           />
           <div className="textarea-footer">
             <span className="char-count">
-              {scenarioBScript.length.toLocaleString()} characters
+              {scenarioBScript.length.toLocaleString()} {t.characters}
             </span>
             {autoSaveLabel}
           </div>
@@ -608,13 +603,13 @@ export function SettingsClient({
 
       {/* ─────────────── SECTION 3: TRANSFER PHRASES ─────────────── */}
       <Section
-        title="Transfer Phrases"
-        subtitle="Short messages the caller hears during transfers — usually fine as-is"
+        title={t.transferPhrases}
+        subtitle={t.transferPhrasesDesc}
         defaultOpen={false}
       >
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Connecting Message</div>
+            <div className="card-title">{t.connectingMsg}</div>
           </div>
           <p
             style={{
@@ -625,7 +620,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            What the caller hears right before being connected to a closer.
+            {t.connectingMsgDesc}
           </p>
           <input
             type="text"
@@ -638,7 +633,7 @@ export function SettingsClient({
 
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Retry Message</div>
+            <div className="card-title">{t.retryMsg}</div>
           </div>
           <p
             style={{
@@ -649,8 +644,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            What the caller hears when the first closer doesn't answer and we
-            try the next one.
+            {t.retryMsgDesc}
           </p>
           <input
             type="text"
@@ -663,7 +657,7 @@ export function SettingsClient({
 
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Scenario A Opener</div>
+            <div className="card-title">{t.scenarioAOpener}</div>
           </div>
           <p
             style={{
@@ -674,8 +668,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            The first thing Rose says when no closer answered and she switches
-            to the callback flow.
+            {t.scenarioAOpenerDesc}
           </p>
           <input
             type="text"
@@ -688,7 +681,7 @@ export function SettingsClient({
 
         <div className="card">
           <div className="card-header">
-            <div className="card-title">Error Fallback</div>
+            <div className="card-title">{t.errorFallback}</div>
           </div>
           <p
             style={{
@@ -699,8 +692,7 @@ export function SettingsClient({
               lineHeight: 1.6,
             }}
           >
-            Last resort message if the entire transfer system fails. The caller
-            hears this before the call ends.
+            {t.errorFallbackDesc}
           </p>
           <input
             type="text"
@@ -714,8 +706,8 @@ export function SettingsClient({
 
       {/* ─────────────── SECTION 4: CREDENTIALS ─────────────── */}
       <Section
-        title="Credentials"
-        subtitle="API keys and phone numbers — only change these if you know what you're doing"
+        title={t.credentials}
+        subtitle={t.credentialsDesc}
         defaultOpen={false}
       >
         <div className="card">

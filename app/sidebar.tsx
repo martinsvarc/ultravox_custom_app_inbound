@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n";
 
 export function Sidebar() {
   const pathname = usePathname();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [mounted, setMounted] = useState(false);
+  const { t, lang, setLang } = useI18n();
 
   useEffect(() => {
     const stored = localStorage.getItem("theme") as "dark" | "light" | null;
@@ -27,7 +29,7 @@ export function Sidebar() {
   return (
     <nav className="sidebar">
       <div className="sidebar-brand">
-        <div className="tag">Voice AI</div>
+        <div className="tag">{t.voiceAi}</div>
         <h1>
           Father &<br />
           Sun Solar
@@ -40,29 +42,74 @@ export function Sidebar() {
           className={`nav-item ${pathname === "/" ? "active" : ""}`}
         >
           <span className="nav-dot"></span>
-          Call Log
+          {t.callLog}
         </Link>
         <Link
           href="/settings"
           className={`nav-item ${pathname === "/settings" ? "active" : ""}`}
         >
           <span className="nav-dot"></span>
-          Settings
+          {t.settings}
         </Link>
         <Link
           href="/configuration"
           className={`nav-item ${pathname === "/configuration" ? "active" : ""}`}
         >
           <span className="nav-dot"></span>
-          Script Editor
+          {t.scriptEditor}
         </Link>
       </div>
 
       <div className="sidebar-footer">
         <div className="status-row">
           <div className="status-dot"></div>
-          Agent online
+          {t.agentOnline}
         </div>
+
+        {/* Language toggle */}
+        <div
+          style={{
+            display: "flex",
+            gap: "6px",
+            marginBottom: "8px",
+          }}
+        >
+          <button
+            onClick={() => setLang("en")}
+            style={{
+              background: "none",
+              border: lang === "en" ? "1px solid var(--whiskey)" : "1px solid transparent",
+              borderRadius: "4px",
+              padding: "3px 6px",
+              cursor: "pointer",
+              fontSize: "1rem",
+              lineHeight: 1,
+              opacity: lang === "en" ? 1 : 0.4,
+              transition: "opacity 0.15s",
+            }}
+            title="English"
+          >
+            🇺🇸
+          </button>
+          <button
+            onClick={() => setLang("pt")}
+            style={{
+              background: "none",
+              border: lang === "pt" ? "1px solid var(--whiskey)" : "1px solid transparent",
+              borderRadius: "4px",
+              padding: "3px 6px",
+              cursor: "pointer",
+              fontSize: "1rem",
+              lineHeight: 1,
+              opacity: lang === "pt" ? 1 : 0.4,
+              transition: "opacity 0.15s",
+            }}
+            title="Portugues (Brasil)"
+          >
+            🇧🇷
+          </button>
+        </div>
+
         <button className="theme-toggle" onClick={toggleTheme} suppressHydrationWarning>
           {mounted ? (
             theme === "dark" ? (
@@ -83,7 +130,7 @@ export function Sidebar() {
               </svg>
             )
           ) : null}
-          {mounted ? (theme === "dark" ? "Light mode" : "Dark mode") : ""}
+          {mounted ? (theme === "dark" ? t.lightMode : t.darkMode) : ""}
         </button>
       </div>
     </nav>
