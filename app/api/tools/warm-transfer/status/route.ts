@@ -112,7 +112,7 @@ Use "..." to breathe between thoughts. Two sentences max per turn. Every respons
         medium: { twilio: {} },
         firstSpeakerSettings: {
           agent: {
-            text: s.scenario_a_opener || "Hey, I'm sorry about the wait. All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do...",
+            text: s.scenario_a_opener || "Hey, sorry about that wait.",
           },
         },
         selectedTools,
