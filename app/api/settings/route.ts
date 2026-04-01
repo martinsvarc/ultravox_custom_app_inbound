@@ -33,6 +33,11 @@ export async function GET() {
     transfer_retry_msg: s.transfer_retry_msg || "Let me try another consultant for you.",
     scenario_a_opener: s.scenario_a_opener || "Hey, I'm sorry about the wait. All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do...",
     transfer_error_msg: s.transfer_error_msg || "Our consultant is unavailable right now. We will have someone call you back shortly.",
+    inactivity_1_seconds: s.inactivity_1_seconds ?? 8,
+    inactivity_1_message: s.inactivity_1_message || "Hey, are you still there?",
+    inactivity_2_seconds: s.inactivity_2_seconds ?? 10,
+    inactivity_2_message: s.inactivity_2_message || "I'm having a little trouble hearing you... are you there?",
+    vad_sensitivity: s.vad_sensitivity ?? 0.15,
     business_hours: s.business_hours || {
       monday: { enabled: true, open: "09:00", close: "18:00" },
       tuesday: { enabled: true, open: "09:00", close: "18:00" },
@@ -74,6 +79,11 @@ export async function PATCH(req: NextRequest) {
     transfer_retry_msg: "transfer_retry_msg",
     scenario_a_opener: "scenario_a_opener",
     transfer_error_msg: "transfer_error_msg",
+    inactivity_1_seconds: "inactivity_1_seconds",
+    inactivity_1_message: "inactivity_1_message",
+    inactivity_2_seconds: "inactivity_2_seconds",
+    inactivity_2_message: "inactivity_2_message",
+    vad_sensitivity: "vad_sensitivity",
   };
 
   for (const [key, col] of Object.entries(fields)) {
@@ -170,6 +180,16 @@ export async function PATCH(req: NextRequest) {
     "scenario_a_opener" in body ? body.scenario_a_opener : (row.scenario_a_opener || "");
   const newTransferErrorMsg =
     "transfer_error_msg" in body ? body.transfer_error_msg : (row.transfer_error_msg || "Our consultant is unavailable right now. We will have someone call you back shortly.");
+  const newInactivity1Seconds =
+    "inactivity_1_seconds" in body ? Number(body.inactivity_1_seconds) : (row.inactivity_1_seconds ?? 8);
+  const newInactivity1Message =
+    "inactivity_1_message" in body ? body.inactivity_1_message : (row.inactivity_1_message || "Hey, are you still there?");
+  const newInactivity2Seconds =
+    "inactivity_2_seconds" in body ? Number(body.inactivity_2_seconds) : (row.inactivity_2_seconds ?? 10);
+  const newInactivity2Message =
+    "inactivity_2_message" in body ? body.inactivity_2_message : (row.inactivity_2_message || "I'm having a little trouble hearing you... are you there?");
+  const newVadSensitivity =
+    "vad_sensitivity" in body ? Number(body.vad_sensitivity) : (row.vad_sensitivity ?? 0.15);
 
   await sql`
     UPDATE settings SET
@@ -192,6 +212,11 @@ export async function PATCH(req: NextRequest) {
       transfer_retry_msg = ${newTransferRetryMsg},
       scenario_a_opener = ${newScenarioAOpener},
       transfer_error_msg = ${newTransferErrorMsg},
+      inactivity_1_seconds = ${newInactivity1Seconds},
+      inactivity_1_message = ${newInactivity1Message},
+      inactivity_2_seconds = ${newInactivity2Seconds},
+      inactivity_2_message = ${newInactivity2Message},
+      vad_sensitivity = ${newVadSensitivity},
       updated_at = NOW()
     WHERE id = 1
   `;

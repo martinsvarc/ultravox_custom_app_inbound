@@ -35,6 +35,11 @@ interface Settings {
   transfer_retry_msg: string;
   scenario_a_opener: string;
   transfer_error_msg: string;
+  inactivity_1_seconds: number;
+  inactivity_1_message: string;
+  inactivity_2_seconds: number;
+  inactivity_2_message: string;
+  vad_sensitivity: number;
 }
 
 function showToast(msg: string) {
@@ -150,6 +155,11 @@ export function SettingsClient({
   const [transferErrorMsg, setTransferErrorMsg] = useState(
     initialSettings.transfer_error_msg
   );
+  const [inactivity1Seconds, setInactivity1Seconds] = useState(initialSettings.inactivity_1_seconds);
+  const [inactivity1Message, setInactivity1Message] = useState(initialSettings.inactivity_1_message);
+  const [inactivity2Seconds, setInactivity2Seconds] = useState(initialSettings.inactivity_2_seconds);
+  const [inactivity2Message, setInactivity2Message] = useState(initialSettings.inactivity_2_message);
+  const [vadSensitivity, setVadSensitivity] = useState(initialSettings.vad_sensitivity);
   const [saving, setSaving] = useState(false);
 
   // Credentials
@@ -212,6 +222,11 @@ export function SettingsClient({
         transfer_retry_msg: transferRetryMsg,
         scenario_a_opener: scenarioAOpener,
         transfer_error_msg: transferErrorMsg,
+        inactivity_1_seconds: inactivity1Seconds,
+        inactivity_1_message: inactivity1Message,
+        inactivity_2_seconds: inactivity2Seconds,
+        inactivity_2_message: inactivity2Message,
+        vad_sensitivity: vadSensitivity,
         twilio_phone: twilioPhone,
         ultravox_agent_id: ultravoxAgentId,
         ultravox_voice_id: ultravoxVoiceId,
@@ -238,7 +253,8 @@ export function SettingsClient({
   }, [
     prompt, opener, openerSpeaksFirst, transferEnabled, closers, businessHours,
     scenarioAScript, scenarioBScript, transferConnectingMsg, transferRetryMsg,
-    scenarioAOpener, transferErrorMsg, twilioPhone, ultravoxAgentId,
+    scenarioAOpener, transferErrorMsg, inactivity1Seconds, inactivity1Message,
+    inactivity2Seconds, inactivity2Message, vadSensitivity, twilioPhone, ultravoxAgentId,
     ultravoxVoiceId, ghlCalendarId, twilioSid, twilioAuth, ultravoxKey,
   ]);
 
@@ -461,6 +477,106 @@ export function SettingsClient({
             <button className="btn btn-ghost" onClick={addCloser}>
               {t.addCloser}
             </button>
+          </div>
+        </div>
+
+        {/* Silence Detection */}
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title">{t.silenceDetection}</div>
+          </div>
+          <p
+            style={{
+              fontSize: "0.78rem",
+              color: "var(--text-secondary)",
+              fontWeight: 300,
+              marginBottom: "20px",
+              lineHeight: 1.6,
+            }}
+          >
+            {t.silenceDetectionDesc}
+          </p>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+            {/* First check-in */}
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+                <span style={{ fontSize: "0.78rem", fontWeight: 500 }}>{t.firstCheckIn}</span>
+                <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>—</span>
+                <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{t.after}</span>
+                <input
+                  type="number"
+                  value={inactivity1Seconds}
+                  onChange={(e) => setInactivity1Seconds(Number(e.target.value))}
+                  min={3}
+                  max={30}
+                  className="cred-input"
+                  style={{ width: "60px", padding: "4px 8px", fontSize: "0.78rem", textAlign: "center" }}
+                />
+                <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{t.secondsOfSilence}</span>
+              </div>
+              <input
+                type="text"
+                className="cred-input"
+                value={inactivity1Message}
+                onChange={(e) => setInactivity1Message(e.target.value)}
+                style={{ width: "100%", fontSize: "0.85rem" }}
+              />
+            </div>
+
+            {/* Second check-in + hangup */}
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+                <span style={{ fontSize: "0.78rem", fontWeight: 500 }}>{t.finalWarning}</span>
+                <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>—</span>
+                <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{t.after}</span>
+                <input
+                  type="number"
+                  value={inactivity2Seconds}
+                  onChange={(e) => setInactivity2Seconds(Number(e.target.value))}
+                  min={3}
+                  max={30}
+                  className="cred-input"
+                  style={{ width: "60px", padding: "4px 8px", fontSize: "0.78rem", textAlign: "center" }}
+                />
+                <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{t.moreSeconds}</span>
+              </div>
+              <input
+                type="text"
+                className="cred-input"
+                value={inactivity2Message}
+                onChange={(e) => setInactivity2Message(e.target.value)}
+                style={{ width: "100%", fontSize: "0.85rem" }}
+              />
+              <span style={{ fontSize: "0.68rem", color: "var(--text-muted)", marginTop: "4px", display: "block" }}>
+                {t.hangUpAfterThis}
+              </span>
+            </div>
+
+            {/* VAD sensitivity */}
+            <div style={{ borderTop: "1px solid var(--border)", paddingTop: "16px" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
+                <div>
+                  <span style={{ fontSize: "0.78rem", fontWeight: 500 }}>{t.noiseSensitivity}</span>
+                  <span style={{ fontSize: "0.68rem", color: "var(--text-muted)", marginLeft: "8px" }}>
+                    {vadSensitivity.toFixed(2)}
+                  </span>
+                </div>
+                <div style={{ fontSize: "0.68rem", color: "var(--text-muted)", display: "flex", gap: "12px" }}>
+                  <span>{t.moreNoise}</span>
+                  <span>{t.lessNoise}</span>
+                </div>
+              </div>
+              <input
+                type="range"
+                min="0.1"
+                max="0.5"
+                step="0.05"
+                value={vadSensitivity}
+                onChange={(e) => setVadSensitivity(Number(e.target.value))}
+                style={{ width: "100%", accentColor: "var(--whiskey)" }}
+              />
+            </div>
           </div>
         </div>
       </Section>

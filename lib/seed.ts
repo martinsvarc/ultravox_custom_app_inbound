@@ -48,6 +48,11 @@ async function seed() {
       transfer_retry_msg TEXT DEFAULT 'Let me try another consultant for you.',
       scenario_a_opener TEXT DEFAULT '',
       transfer_error_msg TEXT DEFAULT 'Our consultant is unavailable right now. We will have someone call you back shortly.',
+      inactivity_1_seconds INTEGER DEFAULT 8,
+      inactivity_1_message TEXT DEFAULT 'Hey, are you still there?',
+      inactivity_2_seconds INTEGER DEFAULT 10,
+      inactivity_2_message TEXT DEFAULT 'I''m having a little trouble hearing you... are you there?',
+      vad_sensitivity REAL DEFAULT 0.15,
       updated_at TIMESTAMPTZ DEFAULT NOW()
     )
   `;
@@ -64,6 +69,11 @@ async function seed() {
   await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS transfer_retry_msg TEXT DEFAULT 'Let me try another consultant for you.'`;
   await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS scenario_a_opener TEXT DEFAULT ''`;
   await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS transfer_error_msg TEXT DEFAULT 'Our consultant is unavailable right now. We will have someone call you back shortly.'`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS inactivity_1_seconds INTEGER DEFAULT 8`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS inactivity_1_message TEXT DEFAULT 'Hey, are you still there?'`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS inactivity_2_seconds INTEGER DEFAULT 10`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS inactivity_2_message TEXT DEFAULT $$I'm having a little trouble hearing you... are you there?$$`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS vad_sensitivity REAL DEFAULT 0.15`;
 
   // Seed calls
   const now = new Date("2026-03-16T14:35:00Z");

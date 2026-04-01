@@ -41,6 +41,11 @@ export default async function SettingsPage() {
         transfer_retry_msg: (s.transfer_retry_msg as string) || "Let me try another consultant for you.",
         scenario_a_opener: (s.scenario_a_opener as string) || "Hey, I'm sorry about the wait. All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do...",
         transfer_error_msg: (s.transfer_error_msg as string) || "Our consultant is unavailable right now. We will have someone call you back shortly.",
+        inactivity_1_seconds: (s.inactivity_1_seconds as number) ?? 8,
+        inactivity_1_message: (s.inactivity_1_message as string) || "Hey, are you still there?",
+        inactivity_2_seconds: (s.inactivity_2_seconds as number) ?? 10,
+        inactivity_2_message: (s.inactivity_2_message as string) || "I'm having a little trouble hearing you... are you there?",
+        vad_sensitivity: (s.vad_sensitivity as number) ?? 0.15,
         business_hours: (s.business_hours as Record<string, { enabled: boolean; open: string; close: string }>) || {
           monday: { enabled: true, open: "09:00", close: "18:00" },
           tuesday: { enabled: true, open: "09:00", close: "18:00" },

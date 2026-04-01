@@ -119,6 +119,19 @@ const translations = {
     sug5: "Show me the current script and tell me what could be better",
     sug6: "Make Rose more confident when closing qualified leads",
 
+    // Silence Detection
+    silenceDetection: "Silence Detection",
+    silenceDetectionDesc: "What happens when the caller goes quiet. Handled at the audio level — works even with background noise.",
+    firstCheckIn: "First check-in",
+    finalWarning: "Final warning",
+    after: "after",
+    secondsOfSilence: "seconds of silence",
+    moreSeconds: "more seconds",
+    hangUpAfterThis: "Rose hangs up after this if there's still no response",
+    noiseSensitivity: "Noise sensitivity",
+    moreNoise: "More sensitive",
+    lessNoise: "Less sensitive",
+
     // Days
     mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun",
 
@@ -240,6 +253,19 @@ const translations = {
     sug4: "Reescreva o Cenario A pra nao parecer um monologo",
     sug5: "Me mostre o script atual e diga o que pode melhorar",
     sug6: "Faca Rose mais confiante no fechamento com leads qualificados",
+
+    // Silence Detection
+    silenceDetection: "Deteccao de Silencio",
+    silenceDetectionDesc: "O que acontece quando o lead fica em silencio. Funciona no nivel de audio — funciona mesmo com ruido de fundo.",
+    firstCheckIn: "Primeira verificacao",
+    finalWarning: "Aviso final",
+    after: "apos",
+    secondsOfSilence: "segundos de silencio",
+    moreSeconds: "segundos a mais",
+    hangUpAfterThis: "Rose encerra a chamada se ainda nao houver resposta",
+    noiseSensitivity: "Sensibilidade ao ruido",
+    moreNoise: "Mais sensivel",
+    lessNoise: "Menos sensivel",
 
     // Days
     mon: "Seg", tue: "Ter", wed: "Qua", thu: "Qui", fri: "Sex", sat: "Sab", sun: "Dom",

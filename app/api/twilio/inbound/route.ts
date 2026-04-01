@@ -372,6 +372,25 @@ After they give a preference, call the notifyScenarioB tool with their timePrefe
           : { user: {} },
         recordingEnabled: true,
         selectedTools,
+        // Silence detection — handled at audio level, not prompt level
+        inactivityMessages: [
+          {
+            duration: `${settings.inactivity_1_seconds ?? 8}s`,
+            message: settings.inactivity_1_message || "Hey, are you still there?",
+          },
+          {
+            duration: `${settings.inactivity_2_seconds ?? 10}s`,
+            message: settings.inactivity_2_message || "I'm having a little trouble hearing you... are you there?",
+            endBehavior: "END_BEHAVIOR_HANG_UP_SOFT",
+          },
+        ],
+        // VAD tuning — higher threshold = less false triggers from background noise
+        experimentalSettings: {
+          turnEndpointDelay: 384,
+          frameActivationThreshold: settings.vad_sensitivity ?? 0.15,
+        },
+        maxDuration: "600s",
+        timeExceededMessage: "We've been on for a while. I'll have someone follow up with you. Have a great day!",
         metadata: {
           contactId,
           leadPhone: callerPhone,
