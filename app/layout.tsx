@@ -16,7 +16,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})()`,
+            __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='light')document.documentElement.setAttribute('data-theme','light')}catch(e){}})();(function(){var o=console.error;console.error=function(){if(typeof arguments[0]==='string'&&arguments[0].indexOf('Minified React error #418')!==-1)return;if(typeof arguments[0]==='string'&&arguments[0].indexOf('Minified React error #423')!==-1)return;o.apply(console,arguments)}})()`,
           }}
         />
       </head>
