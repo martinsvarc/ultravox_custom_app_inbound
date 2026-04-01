@@ -38,7 +38,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const { twilio_sid, twilio_auth_token, twilio_phone, closers } = settings[0];
+    const { twilio_sid, twilio_auth_token, twilio_phone, closers, transfer_connecting_msg } = settings[0];
 
     // Use accountSid passed directly in the body (from Twilio webhook params),
     // falling back to what's stored in settings
@@ -74,9 +74,10 @@ export async function POST(req: NextRequest) {
     // Update the live Twilio call to dial the closer.
     // This disconnects the Ultravox stream and connects the caller directly to the closer.
     // Use <Dial> with caller ID set to the Twilio number so the closer sees a real number.
+    const connectMsg = transfer_connecting_msg || "Connecting you now.";
     const dialTwiml = twilio_phone
-      ? `<Response><Say>Connecting you now.</Say><Dial callerId="${twilio_phone}" timeout="15" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`
-      : `<Response><Say>Connecting you now.</Say><Dial timeout="15" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`;
+      ? `<Response><Say>${connectMsg}</Say><Dial callerId="${twilio_phone}" timeout="15" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`
+      : `<Response><Say>${connectMsg}</Say><Dial timeout="15" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${closer.phone}</Number></Dial></Response>`;
 
     await client.calls(callSid).update({ twiml: dialTwiml });
 

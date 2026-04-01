@@ -44,6 +44,10 @@ async function seed() {
       business_hours JSONB DEFAULT '{"monday":{"enabled":true,"open":"09:00","close":"18:00"},"tuesday":{"enabled":true,"open":"09:00","close":"18:00"},"wednesday":{"enabled":true,"open":"09:00","close":"18:00"},"thursday":{"enabled":true,"open":"09:00","close":"18:00"},"friday":{"enabled":true,"open":"09:00","close":"18:00"},"saturday":{"enabled":true,"open":"09:00","close":"14:00"},"sunday":{"enabled":false,"open":"","close":""}}'::jsonb,
       scenario_a_script TEXT DEFAULT '',
       scenario_b_script TEXT DEFAULT '',
+      transfer_connecting_msg TEXT DEFAULT 'Connecting you now.',
+      transfer_retry_msg TEXT DEFAULT 'Let me try another consultant for you.',
+      scenario_a_opener TEXT DEFAULT '',
+      transfer_error_msg TEXT DEFAULT 'Our consultant is unavailable right now. We will have someone call you back shortly.',
       updated_at TIMESTAMPTZ DEFAULT NOW()
     )
   `;
@@ -53,9 +57,13 @@ async function seed() {
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS business_hours JSONB DEFAULT '{"monday":{"enabled":true,"open":"09:00","close":"18:00"},"tuesday":{"enabled":true,"open":"09:00","close":"18:00"},"wednesday":{"enabled":true,"open":"09:00","close":"18:00"},"thursday":{"enabled":true,"open":"09:00","close":"18:00"},"friday":{"enabled":true,"open":"09:00","close":"18:00"},"saturday":{"enabled":true,"open":"09:00","close":"14:00"},"sunday":{"enabled":false,"open":"","close":""}}'::jsonb
   `;
 
-  // Add scenario script columns if they don't exist (migration for existing deployments)
+  // Add new columns if they don't exist (migration for existing deployments)
   await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS scenario_a_script TEXT DEFAULT ''`;
   await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS scenario_b_script TEXT DEFAULT ''`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS transfer_connecting_msg TEXT DEFAULT 'Connecting you now.'`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS transfer_retry_msg TEXT DEFAULT 'Let me try another consultant for you.'`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS scenario_a_opener TEXT DEFAULT ''`;
+  await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS transfer_error_msg TEXT DEFAULT 'Our consultant is unavailable right now. We will have someone call you back shortly.'`;
 
   // Seed calls
   const now = new Date("2026-03-16T14:35:00Z");

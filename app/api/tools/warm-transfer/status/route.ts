@@ -40,10 +40,11 @@ export async function POST(req: NextRequest) {
     // If there's a second closer, try them instead
     if (nextCloser && dialCallStatus === "no-answer") {
       console.log("warmTransfer: trying next closer:", nextCloser.name);
+      const retryMsg = s.transfer_retry_msg || "Let me try another consultant for you.";
       const twimlPhone = s.twilio_phone || "";
       const callerIdAttr = twimlPhone ? ` callerId="${twimlPhone}"` : "";
       return new NextResponse(
-        `<?xml version="1.0" encoding="UTF-8"?><Response><Say>Let me try another consultant for you.</Say><Dial${callerIdAttr} timeout="15" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${nextCloser.phone}</Number></Dial></Response>`,
+        `<?xml version="1.0" encoding="UTF-8"?><Response><Say>${retryMsg}</Say><Dial${callerIdAttr} timeout="15" action="${APP_URL}/api/tools/warm-transfer/status"><Number>${nextCloser.phone}</Number></Dial></Response>`,
         { headers: { "Content-Type": "text/xml" } }
       );
     }
@@ -111,7 +112,7 @@ Use "..." to breathe between thoughts. Two sentences max per turn. Every respons
         medium: { twilio: {} },
         firstSpeakerSettings: {
           agent: {
-            text: "Hey, I'm sorry about the wait. All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do...",
+            text: s.scenario_a_opener || "Hey, I'm sorry about the wait. All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do...",
           },
         },
         selectedTools,
@@ -135,7 +136,7 @@ Use "..." to breathe between thoughts. Two sentences max per turn. Every respons
   } catch (err) {
     console.error("Transfer fallback error:", err);
     return new NextResponse(
-      '<?xml version="1.0" encoding="UTF-8"?><Response><Say>Our consultant is unavailable right now. We will have someone call you back shortly.</Say><Hangup/></Response>',
+      `<?xml version="1.0" encoding="UTF-8"?><Response><Say>Our consultant is unavailable right now. We will have someone call you back shortly.</Say><Hangup/></Response>`,
       { headers: { "Content-Type": "text/xml" } }
     );
   }

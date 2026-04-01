@@ -29,6 +29,10 @@ export async function GET() {
     ghl_calendar_id: s.ghl_calendar_id,
     scenario_a_script: s.scenario_a_script || "",
     scenario_b_script: s.scenario_b_script || "",
+    transfer_connecting_msg: s.transfer_connecting_msg || "Connecting you now.",
+    transfer_retry_msg: s.transfer_retry_msg || "Let me try another consultant for you.",
+    scenario_a_opener: s.scenario_a_opener || "Hey, I'm sorry about the wait. All our advisors are finishing up with other homeowners right now — which actually means they're in high demand. Here's what I'll do...",
+    transfer_error_msg: s.transfer_error_msg || "Our consultant is unavailable right now. We will have someone call you back shortly.",
     business_hours: s.business_hours || {
       monday: { enabled: true, open: "09:00", close: "18:00" },
       tuesday: { enabled: true, open: "09:00", close: "18:00" },
@@ -66,6 +70,10 @@ export async function PATCH(req: NextRequest) {
     business_hours: "business_hours",
     scenario_a_script: "scenario_a_script",
     scenario_b_script: "scenario_b_script",
+    transfer_connecting_msg: "transfer_connecting_msg",
+    transfer_retry_msg: "transfer_retry_msg",
+    scenario_a_opener: "scenario_a_opener",
+    transfer_error_msg: "transfer_error_msg",
   };
 
   for (const [key, col] of Object.entries(fields)) {
@@ -154,6 +162,14 @@ export async function PATCH(req: NextRequest) {
     "scenario_a_script" in body ? body.scenario_a_script : (row.scenario_a_script || "");
   const newScenarioBScript =
     "scenario_b_script" in body ? body.scenario_b_script : (row.scenario_b_script || "");
+  const newTransferConnectingMsg =
+    "transfer_connecting_msg" in body ? body.transfer_connecting_msg : (row.transfer_connecting_msg || "Connecting you now.");
+  const newTransferRetryMsg =
+    "transfer_retry_msg" in body ? body.transfer_retry_msg : (row.transfer_retry_msg || "Let me try another consultant for you.");
+  const newScenarioAOpener =
+    "scenario_a_opener" in body ? body.scenario_a_opener : (row.scenario_a_opener || "");
+  const newTransferErrorMsg =
+    "transfer_error_msg" in body ? body.transfer_error_msg : (row.transfer_error_msg || "Our consultant is unavailable right now. We will have someone call you back shortly.");
 
   await sql`
     UPDATE settings SET
@@ -172,6 +188,10 @@ export async function PATCH(req: NextRequest) {
       business_hours = ${newBusinessHours}::jsonb,
       scenario_a_script = ${newScenarioAScript},
       scenario_b_script = ${newScenarioBScript},
+      transfer_connecting_msg = ${newTransferConnectingMsg},
+      transfer_retry_msg = ${newTransferRetryMsg},
+      scenario_a_opener = ${newScenarioAOpener},
+      transfer_error_msg = ${newTransferErrorMsg},
       updated_at = NOW()
     WHERE id = 1
   `;
