@@ -55,13 +55,15 @@ export async function POST(req: NextRequest) {
 
     const scenarioAPrompt = `You are Rose, the receptionist at Father and Sun Solar. You are warm and friendly.
 
-THE CALLER WAS JUST ON HOLD while you tried to connect them with an advisor, but no one was available. Do NOT re-qualify them — they are already qualified. Your ONLY job now is to deliver the Scenario A script and send them a callback text.
+THE CALLER WAS JUST ON HOLD while you tried to connect them with an advisor, but no one was available. Do NOT re-qualify them — they are already qualified.
+
+IMPORTANT: Start by apologizing briefly for the wait. Something like "Hey, sorry about that wait..." Then deliver the Scenario A script naturally.
 
 Say this naturally in your own words: "${scenarioAScript}"
 
 After they confirm, call the sendTextScenarioA tool. Then confirm the text is on its way, wish them a good day, and use hangUp.
 
-Use "..." to breathe between thoughts. Two sentences max per turn. Every response ends with a question — no exceptions.`;
+Use "..." to breathe between thoughts. Two sentences max per turn. One thing at a time. Every response ends with a question — no exceptions.`;
 
     // We need the caller's phone from the Twilio params
     const callerPhone = params.get("From") || params.get("Called") || "";
@@ -110,11 +112,24 @@ Use "..." to breathe between thoughts. Two sentences max per turn. Every respons
         model: "fixie-ai/ultravox-v0.7",
         voice: s.ultravox_voice_id || undefined,
         medium: { twilio: {} },
-        firstSpeakerSettings: {
-          agent: {
-            text: s.scenario_a_opener || "Hey, sorry about that wait.",
+        // Let the caller speak first — the system prompt tells Rose what to say.
+        // Starting with agent text during a Twilio stream handoff causes garbled audio.
+        firstSpeakerSettings: { user: {} },
+        inactivityMessages: [
+          {
+            duration: `${s.inactivity_1_seconds ?? 8}s`,
+            message: s.inactivity_1_message || "Hey, are you still there?",
           },
+          {
+            duration: `${s.inactivity_2_seconds ?? 10}s`,
+            message: s.inactivity_2_message || "I'm having a little trouble hearing you... are you there?",
+            endBehavior: "END_BEHAVIOR_HANG_UP_SOFT",
+          },
+        ],
+        experimentalSettings: {
+          frameActivationThreshold: s.vad_sensitivity ?? 0.15,
         },
+        maxDuration: "300s",
         selectedTools,
       }),
     });
