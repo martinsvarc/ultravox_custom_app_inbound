@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 
 interface Closer {
   name: string;
@@ -100,7 +100,10 @@ export function SettingsClient({
     setClosers(updated);
   }
 
-  async function saveSettings() {
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isFirstRender = useRef(true);
+
+  const saveSettings = useCallback(async () => {
     setSaving(true);
     try {
       const body: Record<string, unknown> = {
@@ -128,13 +131,32 @@ export function SettingsClient({
       });
 
       if (!res.ok) throw new Error("Failed to save");
-      showToast("Settings saved — live on next call");
+      showToast("Saved — live on next call");
     } catch {
       showToast("Error saving settings");
     } finally {
       setSaving(false);
     }
-  }
+  }, [
+    prompt, opener, openerSpeaksFirst, transferEnabled, closers, businessHours,
+    twilioPhone, ultravoxAgentId, ultravoxVoiceId, ghlCalendarId,
+    twilioSid, twilioAuth, ultravoxKey,
+  ]);
+
+  // Auto-save with 1s debounce on any change
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      saveSettings();
+    }, 1000);
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
+  }, [saveSettings]);
 
   return (
     <div>
@@ -262,13 +284,11 @@ export function SettingsClient({
                       [day]: { ...d, open: e.target.value },
                     })
                   }
+                  className="cred-input"
                   style={{
-                    background: "var(--bg-input, #1a1a1a)",
-                    border: "1px solid var(--border, #2a2a2a)",
-                    borderRadius: "6px",
-                    color: "var(--text-primary)",
-                    padding: "6px 8px",
+                    padding: "6px 10px",
                     fontSize: "0.8rem",
+                    colorScheme: "dark",
                   }}
                 />
                 <span
@@ -289,13 +309,11 @@ export function SettingsClient({
                       [day]: { ...d, close: e.target.value },
                     })
                   }
+                  className="cred-input"
                   style={{
-                    background: "var(--bg-input, #1a1a1a)",
-                    border: "1px solid var(--border, #2a2a2a)",
-                    borderRadius: "6px",
-                    color: "var(--text-primary)",
-                    padding: "6px 8px",
+                    padding: "6px 10px",
                     fontSize: "0.8rem",
+                    colorScheme: "dark",
                   }}
                 />
               </div>
@@ -424,8 +442,8 @@ export function SettingsClient({
             lineHeight: 1.6,
           }}
         >
-          The script and instructions the AI follows on every call. Save changes
-          — live on the next call.
+          The script and instructions the AI follows on every call. Changes
+          auto-save and go live on the next call.
         </p>
         <textarea
           className="prompt-textarea"
@@ -436,13 +454,9 @@ export function SettingsClient({
           <span className="char-count">
             {prompt.length.toLocaleString()} characters
           </span>
-          <button
-            className="btn btn-primary"
-            onClick={saveSettings}
-            disabled={saving}
-          >
-            {saving ? "Saving..." : "Save changes"}
-          </button>
+          <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
+            {saving ? "Saving..." : "Auto-saves"}
+          </span>
         </div>
       </div>
 
@@ -557,14 +571,8 @@ export function SettingsClient({
         </div>
       </div>
 
-      <div style={{ marginTop: "16px", display: "flex", justifyContent: "flex-end" }}>
-        <button
-          className="btn btn-primary"
-          onClick={saveSettings}
-          disabled={saving}
-        >
-          {saving ? "Saving..." : "Save all changes"}
-        </button>
+      <div style={{ marginTop: "16px", textAlign: "right", fontSize: "0.72rem", color: "var(--text-muted)" }}>
+        {saving ? "Saving..." : "All changes auto-save"}
       </div>
     </div>
   );
