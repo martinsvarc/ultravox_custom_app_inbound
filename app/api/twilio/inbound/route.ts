@@ -168,9 +168,8 @@ export async function POST(req: NextRequest) {
       templateVars
     );
 
-    // Determine business hours and transfer state
+    // Determine if we're within business hours
     const closers = (settings.closers || []) as Closer[];
-    const transferOn = settings.transfer_enabled && closers.length > 0;
     const duringBusinessHours = isBusinessHours(
       settings.business_hours as Record<string, DayHours> | null
     );
@@ -181,37 +180,26 @@ export async function POST(req: NextRequest) {
     const scenarioBScript = settings.scenario_b_script ||
       "Great news — based on what you've told me, you do qualify for the program. The thing is, our advisors are off for the evening, but I don't want you to lose your spot. Here's what I'm going to do: I'm locking in your information right now, and first thing tomorrow morning one of our advisors will give you a personal call. What time works best for you — earlier in the morning or later in the afternoon?";
 
-    // Inject scenario-specific directive
-    if (duringBusinessHours && transferOn) {
-      // Business hours + transfers ON → try live transfer, Scenario A fallback
+    // Inject scenario-specific directive based on business hours
+    if (duringBusinessHours) {
+      // Business hours → try live transfer, Scenario A fallback if no answer
       const closerNames = closers
         .sort((a, b) => a.priority - b.priority)
         .map((c) => c.name)
         .join(", ");
 
-      const directive = `LIVE TRANSFER MODE IS ACTIVE. THIS IS DURING BUSINESS HOURS.
+      const directive = `THIS IS DURING BUSINESS HOURS.
 
 THE CLOSE — LIVE TRANSFER
-Once all four gates are confirmed, say something like: "Great, you qualify for our program... please hold while I find an available advisor for you. Okay, I found one — I'm transferring you now." Then call the transferCall tool immediately. Do NOT book appointments. Do NOT ask for their address. Do NOT offer to schedule.
-Available consultants: ${closerNames}.
+Once all four gates are confirmed, say something like: "Great, you qualify for our program... please hold while I find an available advisor for you. Okay, I found one — I'm transferring you now." Then call the transferCall tool immediately. Do NOT ask for their address. Do NOT offer to schedule.
+${closerNames ? `Available consultants: ${closerNames}.` : ""}
 
 IF TRANSFER FAILS (you'll get an error response from transferCall):
 Use the Scenario A approach — deliver this naturally in your own words: "${scenarioAScript}" Then call sendTextScenarioA after they confirm.
 ——————————————————————————\n\n`;
 
       systemPrompt = directive + systemPrompt + `\n\n——————————————————————————
-REMINDER: Transfer mode is ON. Use transferCall the moment the lead qualifies. If transfer fails, fall back to sendTextScenarioA. Never book appointments. Never ask for address.`;
-    } else if (duringBusinessHours && !transferOn) {
-      // Business hours + transfers OFF → Scenario A directly
-      const directive = `SCENARIO A MODE — BUSINESS HOURS, TRANSFERS OFF.
-
-THE CLOSE — CALLBACK TEXT
-Once all four gates are confirmed, deliver this naturally in your own words: "${scenarioAScript}"
-
-After they confirm, call the sendTextScenarioA tool. Then confirm the text is on its way and use hangUp. Do NOT attempt to transfer. Do NOT book appointments. Do NOT ask for their address.
-——————————————————————————\n\n`;
-
-      systemPrompt = directive + systemPrompt;
+REMINDER: Use transferCall the moment the lead qualifies. If transfer fails, fall back to sendTextScenarioA.`;
     } else {
       // After hours → Scenario B
       const directive = `AFTER HOURS MODE — SCENARIO B.
@@ -221,7 +209,7 @@ It is currently after business hours. Our advisors are not available right now.
 THE CLOSE — AFTER HOURS LOCK-IN
 Once all four gates are confirmed, deliver this naturally in your own words: "${scenarioBScript}"
 
-After they give a preference, call the notifyScenarioB tool with their timePreference (e.g. "morning" or "afternoon"). Then confirm warmly that they're locked in and use hangUp. Do NOT attempt to transfer. Do NOT book appointments. Do NOT ask for their address.
+After they give a preference, call the notifyScenarioB tool with their timePreference (e.g. "morning" or "afternoon"). Then confirm warmly that they're locked in and use hangUp. Do NOT attempt to transfer. Do NOT ask for their address.
 ——————————————————————————\n\n`;
 
       systemPrompt = directive + systemPrompt;
@@ -253,8 +241,8 @@ After they give a preference, call the notifyScenarioB tool with their timePrefe
       },
     ];
 
-    if (duringBusinessHours && transferOn) {
-      // Transfer mode — connect qualified leads to a closer immediately
+    if (duringBusinessHours) {
+      // Business hours — transfer + Scenario A fallback
       selectedTools.push({
         temporaryTool: {
           modelToolName: "transferCall",
@@ -293,43 +281,12 @@ After they give a preference, call the notifyScenarioB tool with their timePrefe
         },
       });
 
-      // Also add Scenario A as fallback during business hours
+      // Scenario A as fallback when transfer fails
       selectedTools.push({
         temporaryTool: {
           modelToolName: "sendTextScenarioA",
           description:
-            "Send a callback text to the lead when all advisors are busy. Only use this if transferCall failed or was not attempted. This sends an SMS asking the lead to reply 'Hi' to confirm their callback spot.",
-          dynamicParameters: [],
-          staticParameters: [
-            {
-              name: "phone",
-              location: "PARAMETER_LOCATION_BODY",
-              value: callerPhone,
-            },
-            {
-              name: "leadName",
-              location: "PARAMETER_LOCATION_BODY",
-              value: leadName,
-            },
-            {
-              name: "contactId",
-              location: "PARAMETER_LOCATION_BODY",
-              value: contactId,
-            },
-          ],
-          http: {
-            baseUrlPattern: `${APP_URL}/api/tools/scenario-a`,
-            httpMethod: "POST",
-          },
-        },
-      });
-    } else if (duringBusinessHours && !transferOn) {
-      // Transfers off during business hours — Scenario A only
-      selectedTools.push({
-        temporaryTool: {
-          modelToolName: "sendTextScenarioA",
-          description:
-            "Send a callback text to the lead. This sends an SMS asking the lead to reply 'Hi' to confirm their callback spot. Use this after the lead is qualified.",
+            "Send a callback text to the lead when all advisors are busy. Only use this if transferCall failed. This sends an SMS asking the lead to reply 'Hi' to confirm their callback spot.",
           dynamicParameters: [],
           staticParameters: [
             {

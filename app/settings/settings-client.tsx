@@ -279,42 +279,6 @@ export function SettingsClient({
         subtitle="How qualified leads get connected — transfers, hours, and closers"
         defaultOpen={true}
       >
-        {/* Live Transfer Toggle */}
-        <div className="card">
-          <div className="card-header">
-            <div className="card-title">Live Transfer</div>
-          </div>
-          <div className="toggle-row">
-            <div className="toggle-label">
-              <strong>Transfer qualified leads live</strong>
-              <span>
-                When on, Rose connects qualified leads directly to an advisor.
-                When off, she sends a callback text instead.
-              </span>
-            </div>
-            <label className="toggle-switch">
-              <input
-                type="checkbox"
-                checked={transferEnabled}
-                onChange={(e) => setTransferEnabled(e.target.checked)}
-              />
-              <span className="toggle-track"></span>
-            </label>
-          </div>
-          <div
-            style={{
-              marginTop: "16px",
-              fontSize: "0.75rem",
-              color: transferEnabled ? "#4caf76" : "var(--text-muted)",
-              fontWeight: 500,
-            }}
-          >
-            {transferEnabled
-              ? "● Live transfers active"
-              : "○ Callback text only — transfers disabled"}
-          </div>
-        </div>
-
         {/* Business Hours */}
         <div className="card">
           <div className="card-header">
