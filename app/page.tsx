@@ -1,7 +1,7 @@
-import { getDb } from "@/lib/db";
-import { CallLog } from "./call-log";
+"use client";
 
-export const dynamic = "force-dynamic";
+import { useEffect, useState } from "react";
+import { CallLog } from "./call-log";
 
 interface CallRow {
   id: number;
@@ -17,16 +17,29 @@ interface CallRow {
   created_at: string;
 }
 
-export default async function CallLogPage() {
-  let rows: CallRow[] = [];
-  try {
-    const sql = getDb();
-    rows = (await sql`
-      SELECT * FROM calls ORDER BY created_at DESC
-    `) as CallRow[];
-  } catch {
-    // DB not configured yet — render with empty data
+export default function CallLogPage() {
+  const [calls, setCalls] = useState<CallRow[] | null>(null);
+
+  useEffect(() => {
+    fetch("/api/calls")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => setCalls(data))
+      .catch(() => setCalls([]));
+  }, []);
+
+  if (!calls) {
+    return (
+      <div>
+        <div className="page-header">
+          <div className="page-tag">Inbound Voice</div>
+          <h2>Call Log</h2>
+        </div>
+        <div style={{ opacity: 0.4, padding: "40px 0", textAlign: "center", fontSize: "0.82rem", color: "var(--text-muted)" }}>
+          Loading...
+        </div>
+      </div>
+    );
   }
 
-  return <CallLog calls={rows} />;
+  return <CallLog calls={calls} />;
 }
