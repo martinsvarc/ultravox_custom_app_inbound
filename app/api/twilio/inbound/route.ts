@@ -247,10 +247,20 @@ ENDING CALLS: Never hang up abruptly. Always ask "Is there anything else before 
         temporaryTool: {
           modelToolName: "holdLine",
           description:
-            "Put the call on hold when the caller asks for a moment, says they need a minute, or asks you to wait. Say 'Take your time, I'll be right here' THEN call this tool immediately. Do NOT use this for normal conversational pauses — only when the caller explicitly asks for time.",
+            "Put the call on hold when the caller asks for a moment, says they need a minute, or asks you to wait. Say 'Take your time, I'll be right here' THEN call this tool with holdCount 1. When the tool returns: if the caller spoke, respond to them normally and do NOT call holdLine again. If the caller is still quiet and the result says 'waiting', call holdLine again immediately with the holdCount from the response. Keep chaining until the caller speaks or the tool says to stop.",
           defaultReaction: "AGENT_REACTION_LISTENS",
-          timeout: "30s",
-          dynamicParameters: [],
+          timeout: "10s",
+          dynamicParameters: [
+            {
+              name: "holdCount",
+              location: "PARAMETER_LOCATION_BODY",
+              schema: {
+                type: "string",
+                description: "The hold iteration count. Start with '1', then pass back the value from the previous holdLine response.",
+              },
+              required: true,
+            },
+          ],
           staticParameters: [
             {
               name: "phone",

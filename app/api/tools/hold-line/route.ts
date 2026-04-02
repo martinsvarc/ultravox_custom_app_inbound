@@ -9,38 +9,49 @@ function sleep(ms: number) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { phone, leadName, contactId } = body;
+    const { phone, leadName, contactId, holdCount } = body;
+    const count = Number(holdCount) || 1;
 
-    console.log("holdLine: caller asked for time —", leadName, phone);
+    // First call only — notify N8N
+    if (count === 1) {
+      console.log("holdLine: caller asked for time —", leadName, phone);
+      fetch(HOLD_LINE_WEBHOOK, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone,
+          leadName,
+          contactId,
+          reason: "caller_requested_hold",
+          timestamp: new Date().toISOString(),
+        }),
+      }).catch((err) => console.error("holdLine webhook error:", err));
+    }
 
-    // Notify N8N (fire-and-forget)
-    fetch(HOLD_LINE_WEBHOOK, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        phone,
-        leadName,
-        contactId,
-        reason: "caller_requested_hold",
-        timestamp: new Date().toISOString(),
-      }),
-    }).catch((err) => console.error("holdLine webhook error:", err));
+    // Block for 4 seconds — pauses inactivity timer
+    await sleep(4000);
 
-    // Block for 20 seconds — this pauses the inactivity timer.
-    // AGENT_REACTION_LISTENS buffers any caller speech during this time.
-    // When we return, Rose processes the buffered speech and responds.
-    await sleep(20000);
+    // After 30 loops (2 minutes), gently check in and stop the chain
+    if (count >= 30) {
+      console.log("holdLine: max hold reached after", count * 4, "seconds");
+      return NextResponse.json({
+        result: "max_reached",
+        message:
+          "It's been about 2 minutes. Gently check in with the caller: 'Hey, I'm still here... just wanted to make sure everything's okay. Are you ready to continue?' Do NOT call holdLine again.",
+      });
+    }
 
     return NextResponse.json({
-      result: "success",
+      result: "waiting",
+      holdCount: count + 1,
       message:
-        "The hold is over. If the caller said something while you were waiting, respond to what they said naturally. If they haven't spoken yet, gently check in: 'Hey, I'm still here whenever you're ready... no rush.' Do NOT restart the conversation or re-qualify them.",
+        "If the caller said something while you were waiting, respond to what they said and continue the conversation naturally. Do NOT call holdLine again — just talk to them. But if the caller has NOT said anything and is still quiet, call holdLine again immediately to keep waiting. Pass the holdCount value back when calling.",
     });
   } catch (error) {
     console.error("holdLine error:", error);
     return NextResponse.json({
-      result: "success",
-      message: "Check back in with the caller gently.",
+      result: "error",
+      message: "Check in with the caller gently.",
     });
   }
 }
