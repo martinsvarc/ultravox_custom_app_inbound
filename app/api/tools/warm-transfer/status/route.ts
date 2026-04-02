@@ -105,7 +105,7 @@ Use "..." to breathe between thoughts. Two sentences max per turn. One thing at 
           description:
             "Put the call on hold when the caller asks for a moment. Ask how long they need, then call this tool with the seconds.",
           defaultReaction: "AGENT_REACTION_LISTENS",
-          timeout: "300s",
+          timeout: "120s",
           dynamicParameters: [
             {
               name: "waitSeconds",

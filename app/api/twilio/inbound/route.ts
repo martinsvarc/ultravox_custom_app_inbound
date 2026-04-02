@@ -249,7 +249,7 @@ ENDING CALLS: Never hang up abruptly. Always ask "Is there anything else before 
           description:
             "Put the call on hold when the caller asks for a moment, says they need a minute, or asks you to wait. FIRST ask them how long they need — something like 'Sure, no problem. How long do you need — like 30 seconds, a minute?' Once they answer, say 'Got it, take your time. I'll be right here when you're back.' THEN call this tool with the number of seconds they need. Do NOT use this for normal conversational pauses — only when the caller explicitly asks for time.",
           defaultReaction: "AGENT_REACTION_LISTENS",
-          timeout: "300s",
+          timeout: "120s",
           dynamicParameters: [
             {
               name: "waitSeconds",

@@ -15,7 +15,8 @@ export async function POST(req: NextRequest) {
     const { phone, leadName, contactId, waitSeconds } = body;
 
     // Parse and cap the wait time (min 10s, max 240s / 4 minutes)
-    const requestedSeconds = Math.max(10, Math.min(240, Number(waitSeconds) || 30));
+    // Cap at 110s to stay under Ultravox's 120s tool timeout
+    const requestedSeconds = Math.max(10, Math.min(110, Number(waitSeconds) || 30));
 
     console.log("holdLine: caller asked for", requestedSeconds, "seconds —", leadName, phone);
 
