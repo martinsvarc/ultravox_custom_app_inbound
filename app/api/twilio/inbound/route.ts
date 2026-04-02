@@ -247,7 +247,7 @@ ENDING CALLS: Never hang up abruptly. Always ask "Is there anything else before 
         temporaryTool: {
           modelToolName: "holdLine",
           description:
-            "Put the call on hold when the caller asks for a moment, says they need a minute, or asks you to wait. FIRST ask them how long they need — something like 'Sure, no problem. How long do you need — like 30 seconds, a minute?' Once they answer, say 'Got it, take your time. I'll be right here when you're back.' THEN call this tool with the number of seconds they need. Do NOT use this for normal conversational pauses — only when the caller explicitly asks for time.",
+            "Put the call on hold when the caller asks for a moment, says they need a minute, or asks you to wait. If they already said how long (e.g. 'give me 10 seconds', 'one minute'), say 'No problem, take your time' and call this tool immediately with that duration. Only ask how long if they were vague (e.g. just 'hold on' or 'give me a sec' with no specific time) — in that case ask naturally like 'Sure, how long do you need?' Do NOT use this for normal conversational pauses.",
           defaultReaction: "AGENT_REACTION_LISTENS",
           timeout: "120s",
           dynamicParameters: [
