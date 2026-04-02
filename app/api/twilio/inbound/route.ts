@@ -249,7 +249,7 @@ ENDING CALLS: Never hang up abruptly. Always ask "Is there anything else before 
           description:
             "Put the call on a brief hold when the caller asks for a moment, says they need a minute, or asks you to wait. Say something like 'Take your time, I'll be right here' THEN call this tool. It will hold the line for about 60 seconds and then prompt you to re-engage. Do NOT use this for normal conversational pauses — only when the caller explicitly asks for time. While waiting, stay COMPLETELY SILENT. Do NOT say things like 'this is taking a moment' or 'bear with me'. Just wait quietly.",
           defaultReaction: "AGENT_REACTION_LISTENS",
-          timeout: 90,
+          timeout: "90s",
           dynamicParameters: [],
           staticParameters: [
             {
