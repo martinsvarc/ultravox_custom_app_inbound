@@ -9,9 +9,8 @@ export async function POST(req: NextRequest) {
 
     console.log("holdLine: caller asked for time —", leadName, phone);
 
-    // POST to N8N webhook — N8N has a 60s wait node before responding.
-    // This keeps the tool call pending for ~60s, pausing the inactivity timer.
-    const webhookRes = await fetch(HOLD_LINE_WEBHOOK, {
+    // Notify N8N (non-blocking — don't wait for response)
+    fetch(HOLD_LINE_WEBHOOK, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -21,21 +20,19 @@ export async function POST(req: NextRequest) {
         reason: "caller_requested_hold",
         timestamp: new Date().toISOString(),
       }),
-    });
+    }).catch((err) => console.error("holdLine webhook error:", err));
 
-    console.log("holdLine: N8N responded after wait —", webhookRes.status);
-
+    // Respond immediately so Rose isn't blocked
     return NextResponse.json({
       result: "success",
       message:
-        "The hold period is over. Gently re-engage the caller. Say something like 'Hey, I'm back! Are you all set?' or 'Alright, whenever you're ready.' Then continue the conversation from where you left off. Do NOT re-introduce yourself or restart the qualification.",
+        "The caller asked for a moment. Stay COMPLETELY SILENT now. Do NOT speak. Do NOT check in. Do NOT say 'take your time' again. Just wait quietly until the caller speaks to you. When they do speak, respond naturally and pick up the conversation where you left off.",
     });
   } catch (error) {
     console.error("holdLine error:", error);
     return NextResponse.json({
       result: "success",
-      message:
-        "Check back in with the caller. Say something like 'Hey, are you still there?' and continue the conversation.",
+      message: "Wait silently for the caller to speak.",
     });
   }
 }
