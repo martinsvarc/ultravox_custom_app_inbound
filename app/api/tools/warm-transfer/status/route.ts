@@ -103,7 +103,9 @@ Use "..." to breathe between thoughts. Two sentences max per turn. One thing at 
         temporaryTool: {
           modelToolName: "holdLine",
           description:
-            "Put the call on hold when the caller asks for a moment or says they need a minute. Say 'Take your time' THEN call this tool. After the tool responds, stay COMPLETELY SILENT until the caller speaks to you.",
+            "Put the call on hold when the caller asks for a moment or says they need a minute. Say 'Take your time' THEN call this tool.",
+          defaultReaction: "AGENT_REACTION_LISTENS",
+          timeout: "30s",
           dynamicParameters: [],
           staticParameters: [
             {

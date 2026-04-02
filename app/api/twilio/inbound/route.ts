@@ -247,7 +247,9 @@ ENDING CALLS: Never hang up abruptly. Always ask "Is there anything else before 
         temporaryTool: {
           modelToolName: "holdLine",
           description:
-            "Put the call on hold when the caller asks for a moment, says they need a minute, or asks you to wait. Say 'Take your time, I'll be right here' THEN call this tool immediately. After the tool responds, stay COMPLETELY SILENT. Do NOT speak again until the caller speaks to you. Do NOT use this for normal conversational pauses — only when the caller explicitly asks for time.",
+            "Put the call on hold when the caller asks for a moment, says they need a minute, or asks you to wait. Say 'Take your time, I'll be right here' THEN call this tool immediately. Do NOT use this for normal conversational pauses — only when the caller explicitly asks for time.",
+          defaultReaction: "AGENT_REACTION_LISTENS",
+          timeout: "30s",
           dynamicParameters: [],
           staticParameters: [
             {

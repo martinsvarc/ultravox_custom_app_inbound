@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 const HOLD_LINE_WEBHOOK = "https://n8n.fatherandsun.solar/webhook/holdline";
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -9,7 +13,7 @@ export async function POST(req: NextRequest) {
 
     console.log("holdLine: caller asked for time —", leadName, phone);
 
-    // Notify N8N (non-blocking — don't wait for response)
+    // Notify N8N (fire-and-forget)
     fetch(HOLD_LINE_WEBHOOK, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -22,17 +26,21 @@ export async function POST(req: NextRequest) {
       }),
     }).catch((err) => console.error("holdLine webhook error:", err));
 
-    // Respond immediately so Rose isn't blocked
+    // Block for 20 seconds — this pauses the inactivity timer.
+    // AGENT_REACTION_LISTENS buffers any caller speech during this time.
+    // When we return, Rose processes the buffered speech and responds.
+    await sleep(20000);
+
     return NextResponse.json({
       result: "success",
       message:
-        "The caller asked for a moment. Stay COMPLETELY SILENT now. Do NOT speak. Do NOT check in. Do NOT say 'take your time' again. Just wait quietly until the caller speaks to you. When they do speak, respond naturally and pick up the conversation where you left off.",
+        "The hold is over. If the caller said something while you were waiting, respond to what they said naturally. If they haven't spoken yet, gently check in: 'Hey, I'm still here whenever you're ready... no rush.' Do NOT restart the conversation or re-qualify them.",
     });
   } catch (error) {
     console.error("holdLine error:", error);
     return NextResponse.json({
       result: "success",
-      message: "Wait silently for the caller to speak.",
+      message: "Check back in with the caller gently.",
     });
   }
 }
