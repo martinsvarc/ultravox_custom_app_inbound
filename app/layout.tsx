@@ -3,7 +3,7 @@ import "./globals.css";
 import { ClientLayout } from "./client-layout";
 
 export const metadata: Metadata = {
-  title: "Voice AI — Father & Sun Solar",
+  title: "Call House — callhouse.ai",
 };
 
 export default function RootLayout({

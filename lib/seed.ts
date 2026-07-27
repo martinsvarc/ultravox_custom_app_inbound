@@ -76,91 +76,263 @@ async function seed() {
   await sql`ALTER TABLE settings ADD COLUMN IF NOT EXISTS vad_sensitivity REAL DEFAULT 0.15`;
 
   // Seed calls
-  const now = new Date("2026-03-16T14:35:00Z");
+  // Base: July 8, 2026 at 3:00 PM ET (19:00 UTC)
+  const now = new Date("2026-07-08T19:00:00Z");
 
   const calls = [
+    // ── Today ──────────────────────────────────────────────────────────────
     {
-      lead_name: "Marcus Reynolds",
-      phone: "+18135540291",
+      lead_name: "Maria Gonzalez",
+      phone: "+18135549021",
       outcome: "transferred",
       outcome_sub: "→ Carlos M.",
       oneliner: "Tampa · $280/mo · Credit 720 · Roof 2021",
-      ghl_contact_url: "https://app.gohighlevel.com/contacts/abc123",
-      duration_seconds: 252,
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0001",
+      duration_seconds: 214,
       recording_url: "",
       short_summary:
-        "Marcus called in about going solar on his Tampa home. Confirmed homeowner, $280/mo electric bill, credit score 720, roof replaced in 2021. Asked about lease vs. buy options. Fully qualified — transferred to Carlos M. who accepted immediately.",
-      created_at: new Date(now.getTime() - 4 * 60 * 1000).toISOString(), // 4 min ago
+        "Maria called from Tampa. Homeowner, $280/mo bill, credit 720, roof replaced 2021. Asked whether lease or purchase makes more sense for her budget. Fully qualified — transferred to Carlos M. on first attempt, accepted immediately.",
+      created_at: new Date(now.getTime() - 18 * 60 * 1000).toISOString(),
     },
     {
-      lead_name: "Janet Torres",
-      phone: "+14078821163",
-      outcome: "booked",
-      outcome_sub: "Thu Mar 19 · 3 PM",
-      oneliner: "Orlando · $195/mo · Husband present at appt",
-      ghl_contact_url: "https://app.gohighlevel.com/contacts/def456",
-      duration_seconds: 198,
+      lead_name: "Robert Chen",
+      phone: "+14079834417",
+      outcome: "transferred",
+      outcome_sub: "→ David L.",
+      oneliner: "Orlando · $340/mo · Credit 780 · Roof 2019",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0002",
+      duration_seconds: 238,
       recording_url: "",
       short_summary:
-        "Janet called from Orlando. Homeowner, $195/mo bill, credit 690. Transfer was off — AI booked Thursday March 19 at 3 PM. Janet requested husband be present. Confirmation SMS sent.",
-      created_at: new Date(now.getTime() - 3 * 60 * 60 * 1000).toISOString(), // 3 hours ago
+        "Robert from Orlando — highest bill today. Credit 780, roof 2019, fully owns the home. Very engaged, asked about battery storage. Transferred to David L. who picked up right away.",
+      created_at: new Date(now.getTime() - 1.5 * 60 * 60 * 1000).toISOString(),
     },
     {
-      lead_name: "Brian Walsh",
-      phone: "+17273105574",
+      lead_name: "James Miller",
+      phone: "+18132207741",
       outcome: "disqualified",
       outcome_sub: "Renter",
-      oneliner: "Not a homeowner · Routed to AC/home products",
-      ghl_contact_url: "https://app.gohighlevel.com/contacts/ghi789",
-      duration_seconds: 87,
+      oneliner: "Renter · Tampa · Routed to AC/home products",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0003",
+      duration_seconds: 72,
       recording_url: "",
       short_summary:
-        "Brian rents in St. Petersburg. AI explained we work with homeowners only, routed to AC/home products flow. Tagged as Renter in GHL.",
-      created_at: new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString(), // yesterday
+        "James rents in Tampa. AI explained solar requires ownership, offered to route him to AC/home improvement products. Tagged Renter in GHL.",
+      created_at: new Date(now.getTime() - 2.2 * 60 * 60 * 1000).toISOString(),
     },
     {
-      lead_name: "Angela Lombardi",
-      phone: "+19547712208",
-      outcome: "disqualified",
-      outcome_sub: "Bad credit",
-      oneliner: "Credit 580 · Homeowner · Routed to credit repair",
-      ghl_contact_url: "https://app.gohighlevel.com/contacts/jkl012",
-      duration_seconds: 145,
-      recording_url: "",
-      short_summary:
-        "Angela is a homeowner in Fort Lauderdale, $310/mo bill — great on paper. Credit 580, below threshold. Mentioned credit-building resources. Tagged Bad Credit, routed to credit repair.",
-      created_at: new Date(
-        now.getTime() - 26 * 60 * 60 * 1000
-      ).toISOString(), // yesterday
-    },
-    {
-      lead_name: "David Soriano",
-      phone: "+17864930017",
+      lead_name: "Miguel Santos",
+      phone: "+17136620894",
       outcome: "transferred",
       outcome_sub: "→ Carlos M.",
-      oneliner: "Miami · $340/mo · Best bill this week",
-      ghl_contact_url: "https://app.gohighlevel.com/contacts/mno345",
-      duration_seconds: 210,
+      oneliner: "Houston · $420/mo · Credit 710 · Roof 2022",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0004",
+      duration_seconds: 196,
       recording_url: "",
       short_summary:
-        "David from Miami. $340/mo bill (highest this week), credit 750, roof 3 years old. Transferred to Carlos — accepted on first ring. Very motivated, neighbor just got panels.",
-      created_at: new Date(
-        now.getTime() - 2 * 24 * 60 * 60 * 1000
-      ).toISOString(), // 2 days ago
+        "Miguel from Houston — $420/mo bill, the strongest number this week. Credit 710, roof brand new (2022). Enthusiastic, wants to start ASAP. Transferred to Carlos M. on first ring.",
+      created_at: new Date(now.getTime() - 3.5 * 60 * 60 * 1000).toISOString(),
     },
     {
       lead_name: "Unknown",
-      phone: "+18130004492",
+      phone: "+18139004492",
       outcome: "dropped",
-      outcome_sub: "18s",
+      outcome_sub: "22s",
       oneliner: "Hung up before qualification",
       ghl_contact_url: "",
-      duration_seconds: 18,
+      duration_seconds: 22,
       recording_url: "",
-      short_summary: "Hung up after 18 seconds. No GHL contact found. Likely accidental dial.",
-      created_at: new Date(
-        now.getTime() - 4 * 24 * 60 * 60 * 1000
-      ).toISOString(), // 4 days ago
+      short_summary:
+        "Caller disconnected after 22 seconds. No GHL contact found. Likely an accidental dial or wrong number.",
+      created_at: new Date(now.getTime() - 4.8 * 60 * 60 * 1000).toISOString(),
+    },
+    // ── Yesterday (Jul 7) ───────────────────────────────────────────────────
+    {
+      lead_name: "Linda Thompson",
+      phone: "+19042885530",
+      outcome: "transferred",
+      outcome_sub: "→ David L.",
+      oneliner: "Jacksonville · $310/mo · Credit 740 · Roof 2018",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0005",
+      duration_seconds: 229,
+      recording_url: "",
+      short_summary:
+        "Linda from Jacksonville. Homeowner, $310/mo bill, credit 740, roof 2018. Mentioned she's seen solar in her neighborhood and has been curious. Transferred to David L. who walked her through next steps.",
+      created_at: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000 - 1 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      lead_name: "Sarah Kim",
+      phone: "+16263041188",
+      outcome: "disqualified",
+      outcome_sub: "Bad credit",
+      oneliner: "Credit 620 · Homeowner · Pasadena · Routed to credit repair",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0006",
+      duration_seconds: 118,
+      recording_url: "",
+      short_summary:
+        "Sarah owns her home in Pasadena, $265/mo bill — strong candidate on paper. Credit 620, just below the 650 threshold. AI pointed her toward credit-building resources. Tagged Bad Credit in GHL.",
+      created_at: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000 - 2.5 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      lead_name: "Jose Ramirez",
+      phone: "+13059817724",
+      outcome: "transferred",
+      outcome_sub: "→ Carlos M.",
+      oneliner: "Miami · $220/mo · Credit 690 · Roof 2020",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0007",
+      duration_seconds: 183,
+      recording_url: "",
+      short_summary:
+        "Jose from Miami. Homeowner, $220/mo bill, credit 690, roof 2020. Had a few questions about the utility buyback program before agreeing to speak with an advisor. Transferred to Carlos M.",
+      created_at: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000 - 4 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      lead_name: "Carmen Vega",
+      phone: "+17874112039",
+      outcome: "after_hours",
+      outcome_sub: "Callback · Wed Jul 9 · 9 AM",
+      oneliner: "San Juan · $195/mo · Credit 700 · Roof 2020",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0008",
+      duration_seconds: 261,
+      recording_url: "",
+      short_summary:
+        "Carmen called from San Juan after 6 PM. Fully qualified: homeowner, $195/mo bill, credit 700, roof 2020. AI locked in her info and scheduled a morning callback for Wednesday July 9 at 9 AM. Confirmation text sent.",
+      created_at: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000 - 6.5 * 60 * 60 * 1000).toISOString(),
+    },
+    // ── 2 days ago (Jul 6) ─────────────────────────────────────────────────
+    {
+      lead_name: "Patricia Nguyen",
+      phone: "+17149230561",
+      outcome: "transferred",
+      outcome_sub: "→ David L.",
+      oneliner: "Anaheim · $390/mo · Credit 755 · Roof 2017",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0009",
+      duration_seconds: 247,
+      recording_url: "",
+      short_summary:
+        "Patricia from Anaheim. $390/mo bill, credit 755, roof 2017. Said her neighbor saved over $200/mo after going solar and she's finally ready to look into it. Transferred to David L. — he took it live.",
+      created_at: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000 - 0.5 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      lead_name: "Tony Davis",
+      phone: "+18139224401",
+      outcome: "disqualified",
+      outcome_sub: "Bill too low",
+      oneliner: "Bill $80/mo · Tampa · Below threshold",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0010",
+      duration_seconds: 94,
+      recording_url: "",
+      short_summary:
+        "Tony from Tampa. Homeowner, good credit, but electric bill is only $80/mo — program minimum is $150. AI explained the math doesn't pencil out at that usage level. Tagged Low Bill in GHL.",
+      created_at: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000 - 2 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      lead_name: "Elena Fuentes",
+      phone: "+17869054477",
+      outcome: "callback",
+      outcome_sub: "Text sent · Advisors busy",
+      oneliner: "Miami · $260/mo · Credit 730 · Roof 2019",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0011",
+      duration_seconds: 172,
+      recording_url: "",
+      short_summary:
+        "Elena from Miami — fully qualified. $260/mo bill, credit 730, roof 2019. All closers were on calls at the time. AI sent a callback text and told her an advisor would reach out within 15 minutes. GHL tagged Callback.",
+      created_at: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000 - 3.5 * 60 * 60 * 1000).toISOString(),
+    },
+    // ── 3 days ago (Jul 5) ─────────────────────────────────────────────────
+    {
+      lead_name: "Carlos Mendez",
+      phone: "+17138874123",
+      outcome: "transferred",
+      outcome_sub: "→ Carlos M.",
+      oneliner: "Houston · $355/mo · Credit 695 · Roof 2018",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0012",
+      duration_seconds: 221,
+      recording_url: "",
+      short_summary:
+        "Carlos from Houston. $355/mo bill, credit 695, standalone home, roof 2018. Wanted to understand if he'd own the panels or lease — AI explained both options exist and an advisor would walk him through it. Transferred to Carlos M.",
+      created_at: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000 - 1 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      lead_name: "Jennifer Walsh",
+      phone: "+14073398812",
+      outcome: "booked",
+      outcome_sub: "Thu Jul 10 · 2 PM",
+      oneliner: "Orlando · $230/mo · Credit 715 · Roof 2016",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0013",
+      duration_seconds: 304,
+      recording_url: "",
+      short_summary:
+        "Jennifer from Orlando. Homeowner, $230/mo bill, credit 715, roof 2016. Transfer was off for the holiday weekend. AI booked an appointment for Thursday July 10 at 2 PM. Jennifer asked if her husband could join — AI confirmed and noted it in GHL. Confirmation SMS sent.",
+      created_at: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000 - 3 * 60 * 60 * 1000).toISOString(),
+    },
+    // ── 4 days ago (Jul 4) ─────────────────────────────────────────────────
+    {
+      lead_name: "Andres Flores",
+      phone: "+18135021897",
+      outcome: "transferred",
+      outcome_sub: "→ Carlos M.",
+      oneliner: "Tampa · $305/mo · Credit 760 · Roof 2023",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0014",
+      duration_seconds: 198,
+      recording_url: "",
+      short_summary:
+        "Andres from Tampa. Strong profile: $305/mo bill, credit 760, brand-new roof (2023). Quick call — he'd already done his research and just wanted to speak with someone. Transferred to Carlos M. on the first try.",
+      created_at: new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000 - 1.5 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      lead_name: "Rosa Delgado",
+      phone: "+17874880334",
+      outcome: "after_hours",
+      outcome_sub: "Callback · Mon Jul 7 · 10 AM",
+      oneliner: "San Juan · $245/mo · Credit 705 · Roof 2021",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0015",
+      duration_seconds: 278,
+      recording_url: "",
+      short_summary:
+        "Rosa called after hours from San Juan. Fully qualified: homeowner, $245/mo bill, credit 705, roof 2021. AI locked in her info and scheduled a callback for Monday July 7 at 10 AM. Confirmation text sent. Noted in GHL as high-priority.",
+      created_at: new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000 - 5.5 * 60 * 60 * 1000).toISOString(),
+    },
+    // ── 5 days ago (Jul 3) ─────────────────────────────────────────────────
+    {
+      lead_name: "William Ortega",
+      phone: "+13054429017",
+      outcome: "transferred",
+      outcome_sub: "→ David L.",
+      oneliner: "Miami · $375/mo · Credit 745 · Roof 2020",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0016",
+      duration_seconds: 243,
+      recording_url: "",
+      short_summary:
+        "William from Miami. $375/mo bill, credit 745, roof 2020. Said his FPL bill has been climbing every summer and he's done waiting. Transferred to David L. — live call accepted within two rings.",
+      created_at: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000 - 0.5 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      lead_name: "Lucia Reyes",
+      phone: "+17137210458",
+      outcome: "callback",
+      outcome_sub: "Text sent · Advisors busy",
+      oneliner: "Houston · $290/mo · Credit 680 · Roof 2019",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0017",
+      duration_seconds: 159,
+      recording_url: "",
+      short_summary:
+        "Lucia from Houston — fully qualified. $290/mo bill, credit 680, roof 2019. All closers were occupied. AI sent a callback text; advisor followed up within 10 minutes per GHL notes. Tagged Callback.",
+      created_at: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000 - 2.5 * 60 * 60 * 1000).toISOString(),
+    },
+    // ── 6 days ago (Jul 2) ─────────────────────────────────────────────────
+    {
+      lead_name: "Kevin Morales",
+      phone: "+18138451236",
+      outcome: "booked",
+      outcome_sub: "Fri Jul 5 · 11 AM",
+      oneliner: "Tampa · $215/mo · Credit 700 · Roof 2022",
+      ghl_contact_url: "https://app.gohighlevel.com/contacts/view/demo-0018",
+      duration_seconds: 317,
+      recording_url: "",
+      short_summary:
+        "Kevin from Tampa. Homeowner, $215/mo bill, credit 700, roof 2022. Transfer was off. AI booked Friday July 5 at 11 AM. Kevin mentioned he's comparing two solar companies — AI kept it warm and confirmed the appointment details. Confirmation SMS sent.",
+      created_at: new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000 - 2 * 60 * 60 * 1000).toISOString(),
     },
   ];
 
@@ -285,7 +457,7 @@ You're a person looking at their file, not a bot running a checklist. Think out 
     VALUES (1, ${systemPrompt}, 'Hi, this is Rose. Who am I speaking with?', true, true, ${closers}::jsonb, '', '', '', '', '', '', '', ${businessHours}::jsonb, ${scenarioAScript}, ${scenarioBScript})
   `;
 
-  console.log("Seed complete: 6 calls + 1 settings row inserted.");
+  console.log("Seed complete: 18 calls + 1 settings row inserted.");
 }
 
 seed().catch((e) => {

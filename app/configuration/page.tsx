@@ -51,7 +51,7 @@ function MessageContent({ content, labels }: { content: string; labels: { script
                   justifyContent: "space-between",
                   alignItems: "center",
                   padding: "8px 12px",
-                  background: "rgba(255,222,89,0.06)",
+                  background: "rgba(96,165,250,0.06)",
                   borderBottom: "1px solid var(--border)",
                 }}
               >

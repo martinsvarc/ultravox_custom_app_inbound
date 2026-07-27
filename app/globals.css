@@ -7,9 +7,9 @@
   --carbon: #1a1a1a;
   --graphite: #262626;
   --ash: #3a3a3a;
-  --whiskey: #FFDE59;
-  --whiskey-glow: #FFE57A;
-  --amber: #e2a64b;
+  --whiskey: #60A5FA;
+  --whiskey-glow: #93C5FD;
+  --amber: #3B82F6;
   --text-primary: #f0ece4;
   --text-secondary: #a09688;
   --text-muted: #6a6460;
@@ -30,9 +30,9 @@
   --carbon: #ece8e1;
   --graphite: #ddd8d0;
   --ash: #c5bfb6;
-  --whiskey: #c9a020;
-  --whiskey-glow: #b8920e;
-  --amber: #a07828;
+  --whiskey: #2563EB;
+  --whiskey-glow: #3B82F6;
+  --amber: #1D4ED8;
   --text-primary: #1a1715;
   --text-secondary: #5c564e;
   --text-muted: #8a8278;
@@ -371,7 +371,7 @@ body::after {
 .btn-primary:hover {
   background: var(--whiskey-glow);
   transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(255, 222, 89, 0.25);
+  box-shadow: 0 4px 16px rgba(96, 165, 250, 0.25);
 }
 
 .btn-ghost {
@@ -516,6 +516,7 @@ body::after {
 .cal-trigger.active { background: var(--graphite); border-color: var(--ash); color: var(--text-primary); }
 .cal-trigger.open { background: var(--graphite); border-color: var(--whiskey); color: var(--text-primary); }
 
+
 .cal-trigger svg {
   width: 13px;
   height: 13px;
@@ -602,7 +603,7 @@ body::after {
 .cal-day.empty { cursor: default; }
 .cal-day.empty:hover { background: none; }
 .cal-day.today { color: var(--whiskey); font-weight: 600; }
-.cal-day.in-range { background: rgba(255,222,89,0.08); color: var(--text-primary); }
+.cal-day.in-range { background: rgba(96,165,250,0.08); color: var(--text-primary); }
 .cal-day.range-start { background: var(--whiskey); color: var(--black); font-weight: 600; border-radius: 4px 0 0 4px; }
 .cal-day.range-end { background: var(--whiskey); color: var(--black); font-weight: 600; border-radius: 0 4px 4px 0; }
 .cal-day.range-start.range-end { border-radius: 4px; }
@@ -696,7 +697,7 @@ body::after {
   flex-shrink: 0;
 }
 
-.call-accent.transferred { background: var(--whiskey); box-shadow: 0 0 6px rgba(255,222,89,0.3); }
+.call-accent.transferred { background: var(--whiskey); box-shadow: 0 0 6px rgba(96,165,250,0.3); }
 .call-accent.booked { background: #4caf76; box-shadow: 0 0 6px rgba(76,175,118,0.3); }
 .call-accent.callback { background: #64b5f6; box-shadow: 0 0 6px rgba(100,181,246,0.3); }
 .call-accent.after_hours { background: #b39ddb; box-shadow: 0 0 6px rgba(179,157,219,0.3); }
@@ -1076,10 +1077,10 @@ body::after {
 }
 
 [data-theme="light"] .cal-day.in-range {
-  background: rgba(201,160,32,0.1);
+  background: rgba(37,99,235,0.08);
 }
 
-[data-theme="light"] .call-accent.transferred { box-shadow: 0 0 6px rgba(201,160,32,0.3); }
+[data-theme="light"] .call-accent.transferred { box-shadow: 0 0 6px rgba(37,99,235,0.3); }
 [data-theme="light"] .call-accent.booked { box-shadow: 0 0 6px rgba(76,175,118,0.2); }
 [data-theme="light"] .call-accent.callback { box-shadow: 0 0 6px rgba(100,181,246,0.2); }
 [data-theme="light"] .call-accent.after_hours { box-shadow: 0 0 6px rgba(179,157,219,0.2); }

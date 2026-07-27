@@ -7,7 +7,7 @@ export type Lang = "en" | "pt";
 const translations = {
   en: {
     // Sidebar
-    voiceAi: "Voice AI",
+    voiceAi: "callhouse.ai",
     callLog: "Call Log",
     settings: "Settings",
     scriptEditor: "Script Editor",
@@ -142,7 +142,7 @@ const translations = {
 
   pt: {
     // Sidebar
-    voiceAi: "Voz IA",
+    voiceAi: "callhouse.ai",
     callLog: "Registro de Chamadas",
     settings: "Configuracoes",
     scriptEditor: "Editor de Script",
